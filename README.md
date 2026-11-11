@@ -151,3 +151,20 @@ Next: complete tested ASIO capture with 32 channels on the user's Windows PC; pa
 - A guitar instrument's knobs generally cannot be digitally changed. A separately connected effects processor might respond to documented MIDI commands. E-drum module parameters and USB-MIDI availability depend on exact model and firmware; audio playback is not equivalent to device control.
 - NO network device discovery, model authentication, automatic instrument editing, live mixer writes, or compatibility certification is implemented in this release.
 - Catalog is illustrative and not exhaustive; adding a model must require documented protocol and hardware verification before enabling writes.
+
+---
+
+# SoundPilot v0.6 — live local hearing dashboard
+
+The missing v0.5 `hearing/`, `equipment/`, `control/`, and `tests/` source files have been restored from the supplied archive. v0.6 adds a local measurement service so Python audio analysis can update the dashboard without uploading JSONL files. Saved-file loading and the original app remain available.
+
+```powershell
+python -m pip install -r requirements-hearing.txt
+python -m hearing.service --demo
+```
+
+Open **http://127.0.0.1:8765** and click **Connect measurements**. This mode replays the synthetic four-channel WAV and is clearly marked DEMO REPLAY. For a microphone, list devices with `python -m hearing --list-devices`, then run `python -m hearing.service --live --device YOUR_INPUT_INDEX --channels 1 --rate 48000`, replacing the input index and using a supported sample rate. Stop a previous service with Ctrl+C before changing sources.
+
+The service binds to loopback only and exposes a read-only measurement API. Audio remains local, no output audio is played, and real mixer writes remain disabled. Stale data, capture failures, queue drops, and extremely quiet input are explicitly labeled. The service accepts up to 32 channels; physical SQ-5 capture is still unverified.
+
+See [v0.6 setup, architecture, validation, and remaining work](docs/V06_DEVELOPMENT.md) for Windows instructions, branch access, SQ-5 prerequisites, and test limitations.

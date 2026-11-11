@@ -23,7 +23,7 @@ def list_inputs():
 
 def capture_live(*, device: int | None, channels: int, rate: int, blocksize: int,
                  on_block: Callable[[np.ndarray], None], on_event: Callable[[str], None],
-                 duration: float | None = None):
+                 duration: float | None = None, stop_event=None):
     """Capture PCM in callback + bounded queue; process off the real-time thread.
 
     Duration None means until Ctrl+C. The callback never does DSP/network I/O.
@@ -53,7 +53,7 @@ def capture_live(*, device: int | None, channels: int, rate: int, blocksize: int
                         blocksize=blocksize, dtype='float32', callback=callback):
         on_event(f'Live read-only capture started: {channels} channel(s), {rate} Hz')
         previous_drops = 0
-        while duration is None or time.monotonic() - started < duration:
+        while (duration is None or time.monotonic() - started < duration) and not (stop_event and stop_event.is_set()):
             try: kind, obj = q.get(timeout=0.2)
             except queue.Empty: continue
             if kind == 'pcm': on_block(obj)
