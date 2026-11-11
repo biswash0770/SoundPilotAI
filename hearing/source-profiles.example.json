@@ -1,0 +1,15 @@
+{
+  "schema": "soundpilot.hearing.profiles.v1",
+  "channels": {
+    "1": "vocals",
+    "2": "bass",
+    "3": "keyboard",
+    "4": "drums",
+    "5": "guitar",
+    "6": "speech"
+  },
+  "context": {
+    "genre": "Contemporary worship",
+    "musician_preferences": {}
+  }
+}

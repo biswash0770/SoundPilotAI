@@ -9,6 +9,7 @@ import numpy as np
 from .dsp import analyze
 from .capture import capture_live, list_inputs
 from .sq5 import load_profile, labels_for
+from .intelligence import DiagnosticEngine, load_profiles
 
 
 def wav_blocks(path, blocksize):
@@ -33,7 +34,7 @@ def wav_blocks(path, blocksize):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='SoundPilot v0.2 read-only multichannel hearing engine')
+    parser = argparse.ArgumentParser(description='SoundPilot v0.7 read-only multichannel hearing engine')
     parser.add_argument('--list-devices', action='store_true')
     source = parser.add_mutually_exclusive_group()
     source.add_argument('--wav', type=Path, help='Analyze a multichannel integer PCM WAV file offline')
@@ -46,7 +47,15 @@ def main():
     parser.add_argument('--labels', default='', help='Comma-separated channel labels in physical input order')
     parser.add_argument('--sq5-profile', type=Path, help='Operator-maintained SQ-5 USB input mapping JSON')
     parser.add_argument('--output', type=Path, help='Save JSONL measurements to file instead of stdout')
+    parser.add_argument('--intelligence', action='store_true', help='Include v0.7 evidence-based diagnostic alerts')
+    parser.add_argument('--source-profiles', type=Path, help='Operator-assigned profiles (requires --intelligence)')
     args = parser.parse_args()
+    if args.source_profiles and not args.intelligence:
+        parser.error('--source-profiles requires --intelligence')
+    try:
+        engine = DiagnosticEngine(load_profiles(args.source_profiles) if args.source_profiles else None) if args.intelligence else None
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))
     if args.list_devices:
         print(json.dumps(list_inputs(), indent=2)); return
     if args.blocksize < 128:
@@ -77,21 +86,27 @@ def main():
     count = [0]
     def emit(frame, rate):
         count[0] += 1
-        payload = dict(version='0.3.0', capture_mode='offline' if args.wav else 'live',
+        payload = dict(version='0.7.0' if engine else '0.3.0', capture_mode='offline' if args.wav else 'live',
                        timestamp_utc=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
                        sample_rate_hz=rate, block_index=count[0], frame_count=len(frame),
                        patch_verification=sq_profile['verification'] if sq_profile else 'not_provided',
                        mixer_control='disabled',
                        channels=[m.as_dict() for m in analyze(frame, rate, labels)])
-        output.write(json.dumps(payload, separators=(',', ':')) + '\n')
+        if engine:
+            payload['intelligence'] = engine.process(frame, rate, labels, meters=payload['channels'])
+            payload['diagnostics'] = payload['intelligence']['alerts']
+        output.write(json.dumps(payload, separators=(',', ':'), allow_nan=False) + '\n')
         output.flush()
     try:
         if args.wav:
             for frame, rate in wav_blocks(args.wav, args.blocksize): emit(frame, rate)
         else:
+            def capture_event(message):
+                if engine and message.startswith(('Capture overload:', 'PortAudio status:')): engine.reset()
+                print(message, file=sys.stderr)
             capture_live(device=args.device, channels=args.channels, rate=args.rate,
                          blocksize=args.blocksize, on_block=lambda f: emit(f, args.rate),
-                         on_event=lambda s: print(s, file=sys.stderr), duration=args.seconds)
+                         on_event=capture_event, duration=args.seconds)
     except KeyboardInterrupt:
         print('Stopped by user.', file=sys.stderr)
     finally:

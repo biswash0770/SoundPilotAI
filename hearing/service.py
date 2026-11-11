@@ -17,6 +17,7 @@ from urllib.parse import urlsplit
 
 from .capture import capture_live, list_inputs
 from .dsp import analyze
+from .intelligence import DiagnosticEngine, load_profiles
 from .sq5 import load_profile, labels_for
 from .__main__ import wav_blocks
 from control.session import SimulationSession
@@ -58,7 +59,7 @@ def signal_diagnostics(channels):
 
 
 class MeasurementState:
-    def __init__(self, mode, *, clock=time.monotonic):
+    def __init__(self, mode, *, clock=time.monotonic, source_profiles=None):
         self.mode, self.clock = mode, clock
         self.lock = threading.Lock()
         self.latest = None
@@ -68,16 +69,20 @@ class MeasurementState:
         self.event = 'Waiting for the first analyzed block.'
         self.dropped_blocks = 0
         self.capture_warnings = 0
+        self.intelligence = DiagnosticEngine(source_profiles)
+        self.analysis_lock = threading.Lock()
 
     def publish(self, frames, rate, *, labels=None, patch_verification='not_provided'):
         if frames.ndim != 2 or not 1 <= frames.shape[1] <= 32:
             raise ValueError('Service supports 1–32 input channels')
         channels = [m.as_dict() for m in analyze(frames, rate, labels)]
-        payload = dict(version='0.6.0', capture_mode=self.mode,
+        with self.analysis_lock:
+            intelligence = self.intelligence.process(frames, rate, labels, now=self.clock(), meters=channels)
+        payload = dict(version='0.7.0', capture_mode=self.mode,
                        timestamp_utc=datetime.now(timezone.utc).isoformat(),
                        sample_rate_hz=rate, frame_count=len(frames),
                        patch_verification=patch_verification, mixer_control='disabled',
-                       channels=channels, diagnostics=signal_diagnostics(channels))
+                       channels=channels, diagnostics=intelligence['alerts'], intelligence=intelligence)
         # Enforce JSON safety at the producer boundary, not at a browser client.
         json.dumps(payload, allow_nan=False)
         with self.lock:
@@ -97,6 +102,9 @@ class MeasurementState:
                     pass
             if message.startswith('PortAudio status:'):
                 self.capture_warnings += 1
+        if message.startswith(('Capture overload:', 'PortAudio status:')):
+            with self.analysis_lock:
+                self.intelligence.reset()
 
     def finish(self, status, message):
         with self.lock:
@@ -106,7 +114,7 @@ class MeasurementState:
         with self.lock:
             age = None if self.received_at is None else max(0, self.clock()-self.received_at)
             stale = age is None or age > 2 or self.status != 'running'
-            return dict(version='0.6.0', source=self.mode, status=self.status,
+            return dict(version='0.7.0', source=self.mode, status=self.status,
                         sequence=self.sequence, stale=stale,
                         age_ms=None if age is None else round(age*1000),
                         event=self.event, dropped_blocks=self.dropped_blocks,
@@ -132,6 +140,7 @@ def make_server(state, *, port=8765, root=ROOT, ui_origins=()):
               '/app-state.js': ('app-state.js', 'text/javascript; charset=utf-8'),
               '/connection.js': ('connection.js', 'text/javascript; charset=utf-8'),
               '/original-tools.html': ('original-tools.html', 'text/html; charset=utf-8'),
+              '/diagnostic-view.js': ('diagnostic-view.js', 'text/javascript; charset=utf-8'),
               '/hearing-view.js': ('hearing-view.js', 'text/javascript; charset=utf-8'),
               '/hearing-dashboard.html': ('hearing-dashboard.html', 'text/html; charset=utf-8'),
               '/hearing-live.js': ('hearing-live.js', 'text/javascript; charset=utf-8'),
@@ -268,7 +277,7 @@ def run_worker(state, stop, producer):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description='SoundPilot v0.6 local live hearing dashboard; no mixer writes')
+    parser = argparse.ArgumentParser(description='SoundPilot v0.7 local Hearing Intelligence; no mixer writes')
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument('--demo', action='store_true', help='Loop synthetic demo WAV; no audio hardware')
     source.add_argument('--live', action='store_true', help='Capture the explicitly selected audio input')
@@ -279,7 +288,12 @@ def main(argv=None):
     parser.add_argument('--port', type=int, default=8765)
     parser.add_argument('--ui-origin', action='append', default=[], help='Explicit Live Server origin, e.g. http://127.0.0.1:5500 (repeat to allow another)')
     parser.add_argument('--sq5-profile', type=Path)
+    parser.add_argument('--source-profiles', type=Path, help='Operator-assigned source profiles and future musical context JSON')
     args = parser.parse_args(argv)
+    try:
+        diagnostic_profiles = load_profiles(args.source_profiles) if args.source_profiles else None
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))
     try:
         approved_ui = [ui_origin(value) for value in args.ui_origin]
     except ValueError as exc:
@@ -300,7 +314,7 @@ def main(argv=None):
             if args.channels > selected['input_channels']: raise ValueError('Selected backend exposes fewer input channels than requested')
         except (RuntimeError, ValueError, OSError) as exc:
             parser.error(str(exc))
-    state = MeasurementState('demo_replay' if args.demo else 'live')
+    state = MeasurementState('demo_replay' if args.demo else 'live', source_profiles=diagnostic_profiles)
     stop = threading.Event()
     server = make_server(state, port=args.port, ui_origins=approved_ui)
     producer = (lambda: run_demo(state, stop, blocksize=args.blocksize)) if args.demo else (
@@ -308,7 +322,7 @@ def main(argv=None):
                            rate=args.rate, blocksize=args.blocksize, profile=profile))
     worker = threading.Thread(target=run_worker, args=(state, stop, producer), daemon=True)
     worker.start()
-    print(f'SoundPilot v0.6: http://127.0.0.1:{args.port} · {state.mode} · mixer control disabled', flush=True)
+    print(f'SoundPilot v0.7: http://127.0.0.1:{args.port} · {state.mode} · physical mixer control disabled', flush=True)
     try:
         server.serve_forever(poll_interval=.2)
     except KeyboardInterrupt:
