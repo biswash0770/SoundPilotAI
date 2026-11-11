@@ -1,0 +1,234 @@
+{
+  "schema": "soundpilot.sq5.patch.v1",
+  "mixer": "Allen & Heath SQ-5",
+  "verification": "unverified",
+  "sample_rate_hz": 96000,
+  "usb_input_channels": 32,
+  "notes": "USB output channels FROM SQ to computer; NOT SQ USB inputs for playback. Edit according to the SQ I/O > USB patch screen. A preamp tie line differs from a post-processing direct out.",
+  "patch": [
+    {
+      "usb_channel": 1,
+      "label": "Unverified USB 1",
+      "source": null,
+      "tap": null,
+      "verified": false
+    },
+    {
+      "usb_channel": 2,
+      "label": "Unverified USB 2",
+      "source": null,
+      "tap": null,
+      "verified": false
+    },
+    {
+      "usb_channel": 3,
+      "label": "Unverified USB 3",
+      "source": null,
+      "tap": null,
+      "verified": false
+    },
+    {
+      "usb_channel": 4,
+      "label": "Unverified USB 4",
+      "source": null,
+      "tap": null,
+      "verified": false
+    },
+    {
+      "usb_channel": 5,
+      "label": "Unverified USB 5",
+      "source": null,
+      "tap": null,
+      "verified": false
+    },
+    {
+      "usb_channel": 6,
+      "label": "Unverified USB 6",
+      "source": null,
+      "tap": null,
+      "verified": false
+    },
+    {
+      "usb_channel": 7,
+      "label": "Unverified USB 7",
+      "source": null,
+      "tap": null,
+      "verified": false
+    },
+    {
+      "usb_channel": 8,
+      "label": "Unverified USB 8",
+      "source": null,
+      "tap": null,
+      "verified": false
+    },
+    {
+      "usb_channel": 9,
+      "label": "Unverified USB 9",
+      "source": null,
+      "tap": null,
+      "verified": false
+    },
+    {
+      "usb_channel": 10,
+      "label": "Unverified USB 10",
+      "source": null,
+      "tap": null,
+      "verified": false
+    },
+    {
+      "usb_channel": 11,
+      "label": "Unverified USB 11",
+      "source": null,
+      "tap": null,
+      "verified": false
+    },
+    {
+      "usb_channel": 12,
+      "label": "Unverified USB 12",
+      "source": null,
+      "tap": null,
+      "verified": false
+    },
+    {
+      "usb_channel": 13,
+      "label": "Unverified USB 13",
+      "source": null,
+      "tap": null,
+      "verified": false
+    },
+    {
+      "usb_channel": 14,
+      "label": "Unverified USB 14",
+      "source": null,
+      "tap": null,
+      "verified": false
+    },
+    {
+      "usb_channel": 15,
+      "label": "Unverified USB 15",
+      "source": null,
+      "tap": null,
+      "verified": false
+    },
+    {
+      "usb_channel": 16,
+      "label": "Unverified USB 16",
+      "source": null,
+      "tap": null,
+      "verified": false
+    },
+    {
+      "usb_channel": 17,
+      "label": "Unverified USB 17",
+      "source": null,
+      "tap": null,
+      "verified": false
+    },
+    {
+      "usb_channel": 18,
+      "label": "Unverified USB 18",
+      "source": null,
+      "tap": null,
+      "verified": false
+    },
+    {
+      "usb_channel": 19,
+      "label": "Unverified USB 19",
+      "source": null,
+      "tap": null,
+      "verified": false
+    },
+    {
+      "usb_channel": 20,
+      "label": "Unverified USB 20",
+      "source": null,
+      "tap": null,
+      "verified": false
+    },
+    {
+      "usb_channel": 21,
+      "label": "Unverified USB 21",
+      "source": null,
+      "tap": null,
+      "verified": false
+    },
+    {
+      "usb_channel": 22,
+      "label": "Unverified USB 22",
+      "source": null,
+      "tap": null,
+      "verified": false
+    },
+    {
+      "usb_channel": 23,
+      "label": "Unverified USB 23",
+      "source": null,
+      "tap": null,
+      "verified": false
+    },
+    {
+      "usb_channel": 24,
+      "label": "Unverified USB 24",
+      "source": null,
+      "tap": null,
+      "verified": false
+    },
+    {
+      "usb_channel": 25,
+      "label": "Unverified USB 25",
+      "source": null,
+      "tap": null,
+      "verified": false
+    },
+    {
+      "usb_channel": 26,
+      "label": "Unverified USB 26",
+      "source": null,
+      "tap": null,
+      "verified": false
+    },
+    {
+      "usb_channel": 27,
+      "label": "Unverified USB 27",
+      "source": null,
+      "tap": null,
+      "verified": false
+    },
+    {
+      "usb_channel": 28,
+      "label": "Unverified USB 28",
+      "source": null,
+      "tap": null,
+      "verified": false
+    },
+    {
+      "usb_channel": 29,
+      "label": "Unverified USB 29",
+      "source": null,
+      "tap": null,
+      "verified": false
+    },
+    {
+      "usb_channel": 30,
+      "label": "Unverified USB 30",
+      "source": null,
+      "tap": null,
+      "verified": false
+    },
+    {
+      "usb_channel": 31,
+      "label": "Unverified USB 31",
+      "source": null,
+      "tap": null,
+      "verified": false
+    },
+    {
+      "usb_channel": 32,
+      "label": "Unverified USB 32",
+      "source": null,
+      "tap": null,
+      "verified": false
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+[
+  {
+    "time_utc": "2026-11-10T11:31:51.552875+00:00",
+    "event": "simulation_arm",
+    "revision": 0,
+    "details": {}
+  },
+  {
+    "time_utc": "2026-11-10T11:31:51.552898+00:00",
+    "event": "snapshot",
+    "revision": 0,
+    "details": {
+      "id": "snapshot-1"
+    }
+  },
+  {
+    "time_utc": "2026-11-10T11:31:51.552936+00:00",
+    "event": "stop_simulation",
+    "revision": 0,
+    "details": {}
+  }
+]
