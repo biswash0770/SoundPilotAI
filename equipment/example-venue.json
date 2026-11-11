@@ -1,0 +1,31 @@
+{
+  "schema": "soundpilot.venue.v1",
+  "venue_id": "demo-church",
+  "name": "Demo Church (replace)",
+  "genre": "Contemporary worship",
+  "mixer_device_id": "mixer-01",
+  "devices": [
+    {
+      "id": "mixer-01",
+      "catalog_id": "allen-heath-sq5",
+      "label": "Main console",
+      "verified_on_site": false,
+      "connection": {
+        "audio": "USB-B; host driver unverified",
+        "control": "MIDI TCP; observe-only"
+      }
+    }
+  ],
+  "connections": [],
+  "performers": [],
+  "verification": {
+    "physical_wiring": false,
+    "usb_patch": false,
+    "monitor_outputs": false,
+    "loudspeaker_safety": false
+  },
+  "automation": {
+    "hardware_writes_enabled": false,
+    "requires_local_authorization": true
+  }
+}

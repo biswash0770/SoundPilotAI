@@ -1,0 +1,281 @@
+{
+  "schema": "soundpilot.equipment.catalog.v1",
+  "disclaimer": "Catalog listing is NOT certification of integration or automatic control. Unknown hardware cannot be remotely edited.",
+  "models": [
+    {
+      "id": "allen-heath-sq5",
+      "brand": "Allen & Heath",
+      "model": "SQ-5",
+      "category": "digital_mixer",
+      "integration_status": "read_only_development",
+      "documented_capabilities_to_verify": [
+        "usb_multichannel_audio",
+        "midi_tcp_observation"
+      ],
+      "notes": "Verified USB patch required; write control disabled."
+    },
+    {
+      "id": "allen-heath-sq6",
+      "brand": "Allen & Heath",
+      "model": "SQ-6",
+      "category": "digital_mixer",
+      "integration_status": "candidate",
+      "documented_capabilities_to_verify": [
+        "usb_multichannel_audio",
+        "midi_protocol"
+      ],
+      "notes": "Separate hardware verification required."
+    },
+    {
+      "id": "allen-heath-sq7",
+      "brand": "Allen & Heath",
+      "model": "SQ-7",
+      "category": "digital_mixer",
+      "integration_status": "candidate",
+      "documented_capabilities_to_verify": [
+        "usb_multichannel_audio",
+        "midi_protocol"
+      ],
+      "notes": "Separate hardware verification required."
+    },
+    {
+      "id": "allen-heath-qu",
+      "brand": "Allen & Heath",
+      "model": "Qu family",
+      "category": "digital_mixer",
+      "integration_status": "research",
+      "documented_capabilities_to_verify": [
+        "midi_protocol"
+      ],
+      "notes": "Audio interface and firmware vary by model."
+    },
+    {
+      "id": "allen-heath-cq",
+      "brand": "Allen & Heath",
+      "model": "CQ family",
+      "category": "digital_mixer",
+      "integration_status": "research",
+      "documented_capabilities_to_verify": [
+        "midi_protocol"
+      ],
+      "notes": "Capabilities vary by model."
+    },
+    {
+      "id": "allen-heath-avantis",
+      "brand": "Allen & Heath",
+      "model": "Avantis",
+      "category": "digital_mixer",
+      "integration_status": "research",
+      "documented_capabilities_to_verify": [
+        "midi_protocol"
+      ],
+      "notes": "Requires distinct adapter."
+    },
+    {
+      "id": "allen-heath-dlive",
+      "brand": "Allen & Heath",
+      "model": "dLive",
+      "category": "digital_mixer",
+      "integration_status": "research",
+      "documented_capabilities_to_verify": [
+        "midi_protocol"
+      ],
+      "notes": "Requires distinct adapter."
+    },
+    {
+      "id": "behringer-x32",
+      "brand": "Behringer",
+      "model": "X32 family",
+      "category": "digital_mixer",
+      "integration_status": "research",
+      "documented_capabilities_to_verify": [
+        "osc_candidate"
+      ],
+      "notes": "OSC protocol adapter not implemented."
+    },
+    {
+      "id": "behringer-wing",
+      "brand": "Behringer",
+      "model": "WING family",
+      "category": "digital_mixer",
+      "integration_status": "research",
+      "documented_capabilities_to_verify": [],
+      "notes": "Confirm protocol and firmware."
+    },
+    {
+      "id": "yamaha-dm3",
+      "brand": "Yamaha",
+      "model": "DM3",
+      "category": "digital_mixer",
+      "integration_status": "research",
+      "documented_capabilities_to_verify": [],
+      "notes": "Confirm licensed/documented control interfaces."
+    },
+    {
+      "id": "yamaha-tf",
+      "brand": "Yamaha",
+      "model": "TF family",
+      "category": "digital_mixer",
+      "integration_status": "research",
+      "documented_capabilities_to_verify": [],
+      "notes": "Confirm model-specific controls."
+    },
+    {
+      "id": "soundcraft-ui",
+      "brand": "Soundcraft",
+      "model": "Ui family",
+      "category": "digital_mixer",
+      "integration_status": "research",
+      "documented_capabilities_to_verify": [],
+      "notes": "Confirm model-specific controls."
+    },
+    {
+      "id": "roland-td27",
+      "brand": "Roland",
+      "model": "TD-27 drum module",
+      "category": "electronic_drums",
+      "integration_status": "research",
+      "documented_capabilities_to_verify": [
+        "usb_audio",
+        "usb_midi"
+      ],
+      "notes": "USB audio/MIDI known; device parameter edit not established."
+    },
+    {
+      "id": "roland-td17",
+      "brand": "Roland",
+      "model": "TD-17 drum module",
+      "category": "electronic_drums",
+      "integration_status": "research",
+      "documented_capabilities_to_verify": [
+        "midi_candidate"
+      ],
+      "notes": "Check firmware and documented MIDI mapping."
+    },
+    {
+      "id": "boss-gt1000",
+      "brand": "BOSS",
+      "model": "GT-1000",
+      "category": "guitar_processor",
+      "integration_status": "research",
+      "documented_capabilities_to_verify": [
+        "usb_audio",
+        "midi_control"
+      ],
+      "notes": "Preset changes supported by documented MIDI; test before enabling."
+    },
+    {
+      "id": "line6-helix",
+      "brand": "Line 6",
+      "model": "Helix",
+      "category": "guitar_processor",
+      "integration_status": "research",
+      "documented_capabilities_to_verify": [
+        "usb_midi",
+        "midi_presets"
+      ],
+      "notes": "Preset selection documented; deep editing depends on protocol."
+    },
+    {
+      "id": "shure-qlxd",
+      "brand": "Shure",
+      "model": "QLX-D",
+      "category": "wireless_receiver",
+      "integration_status": "research",
+      "documented_capabilities_to_verify": [
+        "network_monitoring"
+      ],
+      "notes": "Integrate only with documented, tested remote control."
+    },
+    {
+      "id": "generic-powered-speaker",
+      "brand": "Generic",
+      "model": "Powered loudspeaker",
+      "category": "powered_speaker",
+      "integration_status": "guide_only",
+      "documented_capabilities_to_verify": [],
+      "notes": "No remote adjustment assumed."
+    },
+    {
+      "id": "generic-passive-speaker",
+      "brand": "Generic",
+      "model": "Passive loudspeaker",
+      "category": "passive_speaker",
+      "integration_status": "guide_only",
+      "documented_capabilities_to_verify": [],
+      "notes": "Requires compatible external amplifier."
+    },
+    {
+      "id": "generic-subwoofer",
+      "brand": "Generic",
+      "model": "Subwoofer",
+      "category": "subwoofer",
+      "integration_status": "guide_only",
+      "documented_capabilities_to_verify": [],
+      "notes": "DSP control only if processor identified."
+    },
+    {
+      "id": "generic-stage-wedge",
+      "brand": "Generic",
+      "model": "Stage wedge monitor",
+      "category": "stage_monitor",
+      "integration_status": "guide_only",
+      "documented_capabilities_to_verify": [],
+      "notes": "Mixer aux send may be digitally controlled; speaker knobs may not."
+    },
+    {
+      "id": "generic-iem",
+      "brand": "Generic",
+      "model": "In-ear monitor system",
+      "category": "iem",
+      "integration_status": "guide_only",
+      "documented_capabilities_to_verify": [],
+      "notes": "Wireless RF and output limits require independent verification."
+    },
+    {
+      "id": "generic-electric-guitar",
+      "brand": "Generic",
+      "model": "Electric guitar",
+      "category": "instrument",
+      "integration_status": "guide_only",
+      "documented_capabilities_to_verify": [],
+      "notes": "Instrument knobs and passive electronics not remotely controllable."
+    },
+    {
+      "id": "generic-electric-bass",
+      "brand": "Generic",
+      "model": "Electric bass",
+      "category": "instrument",
+      "integration_status": "guide_only",
+      "documented_capabilities_to_verify": [],
+      "notes": "On-instrument controls usually physical."
+    },
+    {
+      "id": "generic-keyboard",
+      "brand": "Generic",
+      "model": "Keyboard",
+      "category": "instrument",
+      "integration_status": "guide_only",
+      "documented_capabilities_to_verify": [],
+      "notes": "Use exact MIDI implementation before offering patch changes."
+    },
+    {
+      "id": "generic-mic",
+      "brand": "Generic",
+      "model": "Microphone",
+      "category": "microphone",
+      "integration_status": "guide_only",
+      "documented_capabilities_to_verify": [],
+      "notes": "Requires microphone type, sensitivity, phantom needs."
+    },
+    {
+      "id": "generic-amp",
+      "brand": "Generic",
+      "model": "Power amplifier",
+      "category": "amplifier",
+      "integration_status": "guide_only",
+      "documented_capabilities_to_verify": [],
+      "notes": "Never infer safe voltage, gain, or power limits."
+    }
+  ]
+}
