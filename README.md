@@ -168,3 +168,14 @@ Open **http://127.0.0.1:8765** and click **Connect measurements**. This mode rep
 The service binds to loopback only and exposes a read-only measurement API. Audio remains local, no output audio is played, and real mixer writes remain disabled. Stale data, capture failures, queue drops, and extremely quiet input are explicitly labeled. The service accepts up to 32 channels; physical SQ-5 capture is still unverified.
 
 See [v0.6 setup, architecture, validation, and remaining work](docs/V06_DEVELOPMENT.md) for Windows instructions, branch access, SQ-5 prerequisites, and test limitations.
+
+
+## Unified v0.6 workspace
+
+The service address now opens one application with **Hearing, Virtual SQ-5, Equipment, Sound DNA, Soundcheck, and Safety & history**. The existing live measurements, offline imports, original tools, and saved-data formats are reused. No new runtime dependencies or launch commands are needed.
+
+Virtual changes require explicit arming, preview, and confirmation. Use snapshots for virtual rollback and **Stop simulation** to cancel pending changes. This changes only in-memory simulator faders; captured audio and physical equipment are unaffected. The local measurement API remains read-only; a separate, guarded simulator endpoint accepts only virtual actions. All physical mixer writes remain disabled.
+
+Equipment and Sound DNA use the original browser storage keys. To move settings from VS Code Live Server to the Python service, export them from the old address and import them in the new workspace. Existing data is preserved, including unknown device records and first-version backups. See [the updated v0.6 guide](docs/V06_DEVELOPMENT.md) for migration details and simulator limits.
+
+Run `python -m pytest -q` and, optionally, `node --test tests/*.test.cjs`. Current automated results: **66 Python tests and 16 JavaScript integration tests passed**. Full browser rendering and physical SQ-5 validation are still pending.

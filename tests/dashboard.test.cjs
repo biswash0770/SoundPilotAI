@@ -25,7 +25,7 @@ function setup() {
     fetch:(...args)=>{calls++;return respond(...args);},
     setTimeout:(fn,ms)=>{timers.set(++next,{fn,ms});return next;},clearTimeout:id=>timers.delete(id)});
   const html=fs.readFileSync(path.join(root,'hearing-dashboard.html'),'utf8');
-  vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],context);
+  vm.runInContext(fs.readFileSync(path.join(root,'hearing-view.js'),'utf8'),context);
   vm.runInContext(fs.readFileSync(path.join(root,'hearing-live.js'),'utf8'),context);
   return {el,window,calls:()=>calls,respond:fn=>{respond=fn;},poll:()=>{const entry=[...timers].find(([,t])=>t.ms===250);assert.ok(entry,'poll is scheduled');timers.delete(entry[0]);entry[1].fn();}};
 }

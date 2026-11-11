@@ -1,6 +1,6 @@
 """Local measurement service. No playback, mixer transport or hardware writes.
 
-Capture is started only by CLI flags. HTTP clients can read measurements only.
+Capture is started only by CLI flags. Measurements remain read-only; isolated virtual mixer actions never reach hardware.
 The latest block replaces the previous one, so slow clients cannot build a backlog.
 """
 from __future__ import annotations
@@ -9,6 +9,7 @@ import argparse
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import secrets
 from pathlib import Path
 import threading
 import time
@@ -18,6 +19,7 @@ from .capture import capture_live, list_inputs
 from .dsp import analyze
 from .sq5 import load_profile, labels_for
 from .__main__ import wav_blocks
+from control.session import SimulationSession
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -105,7 +107,14 @@ class LocalServer(ThreadingHTTPServer):
 def make_server(state, *, port=8765, root=ROOT):
     """Fixed loopback bind, exact Host/Origin checks, explicit static file allowlist."""
     root = Path(root)
-    static = {'/': ('hearing-dashboard.html', 'text/html; charset=utf-8'),
+    simulation = SimulationSession()
+    token = secrets.token_urlsafe(32)
+    static = {'/': ('app.html', 'text/html; charset=utf-8'),
+              '/app.html': ('app.html', 'text/html; charset=utf-8'),
+              '/app.css': ('app.css', 'text/css; charset=utf-8'),
+              '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
+              '/app-state.js': ('app-state.js', 'text/javascript; charset=utf-8'),
+              '/hearing-view.js': ('hearing-view.js', 'text/javascript; charset=utf-8'),
               '/hearing-dashboard.html': ('hearing-dashboard.html', 'text/html; charset=utf-8'),
               '/hearing-live.js': ('hearing-live.js', 'text/javascript; charset=utf-8'),
               '/index.html': ('index.html', 'text/html; charset=utf-8'),
@@ -133,16 +142,25 @@ def make_server(state, *, port=8765, root=ROOT):
             except (BrokenPipeError, ConnectionResetError):
                 pass
 
-        def do_GET(self):
+        def local_request(self, *, require_origin=False):
             hosts = {f'127.0.0.1:{self.server.server_port}', f'localhost:{self.server.server_port}'}
             origins = {f'http://{h}' for h in hosts}
             if (self.headers.get('Host') not in hosts or
                 (self.headers.get('Origin') is not None and self.headers['Origin'] not in origins) or
                 self.headers.get('Sec-Fetch-Site') == 'cross-site'):
-                self.reply(403, b'Local same-origin access only'); return
+                self.reply(403, b'Local same-origin access only'); return False
+            if require_origin and self.headers.get('Origin') not in origins:
+                self.reply(403, b'Explicit local Origin required'); return False
+            return True
+
+        def do_GET(self):
+            if not self.local_request(): return
             path = urlsplit(self.path).path
             if path == '/api/state':
                 data = json.dumps(state.snapshot(), allow_nan=False).encode()
+                self.reply(200, data, 'application/json'); return
+            if path == '/api/simulation':
+                data = json.dumps(dict(**simulation.state(), csrf_token=token), allow_nan=False).encode()
                 self.reply(200, data, 'application/json'); return
             if path not in static:
                 self.reply(404, b'Not found'); return
@@ -153,9 +171,31 @@ def make_server(state, *, port=8765, root=ROOT):
                 self.reply(404, b'Static resource unavailable')
 
         def do_POST(self):
-            self.reply(405, b'Read-only measurement API; no capture or mixer control endpoints')
+            if urlsplit(self.path).path != '/api/simulation':
+                self.reply(405, b'No capture or hardware control endpoint'); return
+            if not self.local_request(require_origin=True): return
+            if not secrets.compare_digest(self.headers.get('X-SoundPilot-Token', '').encode('utf-8'), token.encode('utf-8')):
+                self.reply(403, b'Invalid local session token'); return
+            if self.headers.get('Content-Type', '').split(';')[0].strip() != 'application/json':
+                self.reply(415, b'JSON required'); return
+            if self.headers.get('Transfer-Encoding'):
+                self.reply(400, b'Transfer encoding unsupported'); return
+            try:
+                size = int(self.headers.get('Content-Length', '0'))
+                if not 0 < size <= 4096:
+                    self.reply(413, b'Command body must be 1-4096 bytes'); return
+                data = self.rfile.read(size)
+                if len(data) != size: raise ValueError('Incomplete command')
+                body = json.loads(data)
+                result = simulation.command(body)
+                self.reply(200, json.dumps(result, allow_nan=False).encode(), 'application/json')
+            except (ValueError, TypeError, UnicodeError, TimeoutError) as exc:
+                self.reply(400, json.dumps({'error': str(exc)}).encode(), 'application/json')
 
-        do_PUT = do_DELETE = do_PATCH = do_OPTIONS = do_POST
+        def reject_write(self):
+            self.reply(405, b'Unsupported method')
+
+        do_PUT = do_DELETE = do_PATCH = do_OPTIONS = reject_write
 
     return LocalServer(('127.0.0.1', port), Handler)
 

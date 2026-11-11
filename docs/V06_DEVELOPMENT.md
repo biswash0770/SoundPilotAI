@@ -1,6 +1,27 @@
-# SoundPilot v0.6 — live measurement milestone
+# SoundPilot v0.6 — unified local workspace
 
-## Goal and scope
+## Unified workspace extension
+
+The v0.6 branch already provided live measurement streaming. The next increment reuses that implementation and adds the missing unified application at the service root. It does not rebuild capture, restore sources a second time, or introduce a new runtime framework.
+
+- **Hearing**: the existing live/offline dashboard and renderer, with demo and stale-data labels. Its renderer is now shared as `hearing-view.js`.
+- **Virtual SQ-5**: the existing Python simulator behind a narrow local API, with disarmed startup, explicit authorization, preview/confirmation, revisions, snapshots/restore, and Stop. Four source mappings are synthetic; remaining channels are unverified. No physical patch is inferred or changed.
+- **Equipment**: add/remove, export, and merge-import using the original storage key and export schema. Unknown existing models and extra record fields are retained. Catalog entries never enable controls.
+- **Sound DNA**: original venue/team preferences, stored under the original key, with import/export and preservation of extra fields. Preferences do not currently generate automatic mix commands.
+- **Soundcheck**: saved operator preparation notes. Checking boxes never verifies hardware or arms any controller.
+- **Safety & history**: Stop, simulator history export, browser-data export, and a clear boundary between capture, display, simulation, and hardware.
+
+Run the same `python -m hearing.service --demo` command and open its printed address. The root now opens the unified workspace. Connect measurements in Hearing; use the Virtual SQ-5 tab to explicitly arm and preview a simulated change. Review the exact proposal, check its confirmation, then apply. Save a snapshot before changes if you want to restore that state. Stop cancels the pending proposal and disarms; it does not stop Python capture. The virtual mixer does not process or alter measured audio.
+
+Original `index.html` and standalone `hearing-dashboard.html` remain available through links. Local browser data is scoped to the exact origin: localhost, 127.0.0.1, port 5500, and port 8765 have separate stores. Export inventory and Sound DNA from the old origin, then import at the new one. No automatic cross-origin migration is possible. Inventory imports merge; Sound DNA imports require confirmation. The first prior saved value before a v0.6 edit is retained under its original key plus `.before-v06`. Malformed existing data blocks editing rather than being overwritten. Export browser data & backups includes those raw values. Keep exported files; this is local browser storage, not a cloud backup.
+
+The measurement endpoint `/api/state` remains read-only. The new `/api/simulation` accepts only a small allowlist of **virtual** actions. Mutations require the local Origin, JSON, and a service-generated session token. Proposals are generated and retained by the server; apply accepts their ID and confirmation, not arbitrary mixer commands. Stop clears pending plans; revisions prevent stale applies/restores. Audit is capped at 200 entries and snapshots at 20 per service session. State and token reset when the service restarts. Multiple browser tabs share this session; stale proposals are rejected. Only a proposal previewed in the current tab can be confirmed by that tab.
+
+There are no HTTP endpoints for starting capture, changing drivers, connecting hardware, sending mixer protocol commands, enabling outputs, or enabling physical writes. Continue using explicit terminal flags to select audio input.
+
+Current extension validation: **66 Python tests and 16 JavaScript integration tests passed**. The 40/5 results below are the earlier streaming milestone baseline, not a second implementation. New tests exercise actual workspace scripts in a minimal DOM harness, plus the virtual API approval flow, stale/invalid proposals, Stop, snapshot limits, cross-site/token rejection, legacy settings, corrupted storage, and failed backup writes. Full browser rendering and physical SQ-5 validation remain separate requirements.
+
+## Initial streaming milestone goal and scope
 
 Connect the existing Python Hearing Engine to the browser without JSONL uploads. Keep the app runnable from VS Code on Windows. Physical setup guidance and autonomous digital mixing remain the long-term product goal; this milestone supplies the local measurement transport they need.
 
@@ -64,7 +85,7 @@ All numbers must match actual hardware and its verified USB output patch. The pr
 
 ```powershell
 python -m pytest -q
-node --test tests/dashboard.test.cjs
+node --test tests/*.test.cjs
 ```
 
 Node is optional for running the app; it is used only for the browser-independent dashboard integration tests. Backend dependencies remain NumPy, sounddevice (for physical capture), and pytest (for tests). No new runtime web framework is needed.
@@ -91,4 +112,4 @@ If that local branch already exists, use `git switch soundpilot-v0.6-live-hearin
 1. Validate this demo and laptop microphone workflow on the user's Windows computer, including the previously observed approximately -80 dBFS voice signal.
 2. Validate real SQ-5 USB capture channel count, sample rate, source/tap mapping, dropout behavior, and performance outside services, preserving the church scene.
 3. Add authenticated read-only SQ state using its exact documented protocol and firmware, with transport tests and explicit opt-in queries.
-4. Combine Hearing, Equipment, Sound DNA, Soundcheck, and Mixer views, then add governed parameter proposals and verified rollback. Keep all real hardware writes disabled until explicitly authorized testing.
+4. Validate the unified workspace on Windows, then extend measured musical reasoning and musician monitor profiles. The workspace and virtual approval/rollback workflow are now implemented; actual mixer integration remains pending. Keep all real hardware writes disabled until explicitly authorized testing.
