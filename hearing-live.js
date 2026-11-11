@@ -12,17 +12,20 @@
     active = false; generation++; clearTimeout(timer); controller?.abort();
     el('connectLive').disabled = false; el('disconnectLive').disabled = true;
     badge('PAUSED · HISTORICAL'); el('liveStatus').textContent = message;
+    window.dispatchEvent(new CustomEvent('soundpilot:status',{detail:{status:'paused',stale:true}}));
   }
   async function poll(epoch) {
     if (!active || epoch !== generation) return;
     controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 2000);
     try {
-      const response = await fetch('/api/state', {signal: controller.signal, cache: 'no-store'});
+      const options={signal:controller.signal,cache:'no-store'};
+      const response = await (window.SoundPilotConnection?window.SoundPilotConnection.request('/api/state',options):fetch('/api/state',options));
       if (!response.ok) throw new Error(`Measurement service returned HTTP ${response.status}`);
       const state = await response.json();
       if (!active || epoch !== generation) return;
       if (state.version !== '0.6.0' || state.mixer_control !== 'disabled') throw new Error('Unsupported measurement service');
+      window.dispatchEvent(new CustomEvent('soundpilot:status',{detail:state}));
       const m = state.measurement;
       const replay = state.source === 'demo_replay';
       badge(state.stale ? `${state.status.toUpperCase()} · STALE` : replay ? 'DEMO REPLAY · FRESH' : 'LIVE INPUT · FRESH', state.stale);
@@ -39,8 +42,9 @@
     } catch (error) {
       if (!active || epoch !== generation) return;
       badge('DISCONNECTED · HISTORICAL');
-      el('liveStatus').textContent = `${error.message}. Open this page from the Python service address; retrying while connected.`;
+      el('liveStatus').textContent = `${error.message}. Check Dashboard backend settings and start Python with --ui-origin matching the Live Server address; retrying while connected.`;
       el('liveDiagnostics').textContent = 'No current measurements. Any displayed levels are historical.';
+      window.dispatchEvent(new CustomEvent('soundpilot:status',{detail:{status:'disconnected',stale:true}}));
     } finally {
       clearTimeout(timeout);
       if (active && epoch === generation) timer = setTimeout(() => poll(epoch), document.hidden ? 1000 : 250);
@@ -59,4 +63,5 @@
     el('liveDiagnostics').textContent = '';
   });
   window.addEventListener('pagehide', () => pause());
+  window.addEventListener('soundpilot:backendchange',()=>pause('Backend changed. Reconnect measurements when ready.'));
 })();

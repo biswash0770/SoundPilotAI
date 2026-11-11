@@ -24,7 +24,7 @@ function setup(initial={}){
   const elements=new Map(), requests=[], store=new Map(Object.entries(initial));
   const html=fs.readFileSync(path.join(root,'app.html'),'utf8');
   for(const match of html.matchAll(/<(\w+)[^>]*\bid="([^"]+)"[^>]*>/g)){
-    const el=new Element(match[1]);el.value=match[0].match(/\bvalue="([^"]*)"/)?.[1]||'';elements.set(match[2],el);
+    const el=new Element(match[1]);el.hidden=/\shidden(?:\s|>)/.test(match[0]);el.value=match[0].match(/\bvalue="([^"]*)"/)?.[1]||'';elements.set(match[2],el);
   }
   const el=id=>{if(!elements.has(id))elements.set(id,new Element());return elements.get(id);};
   const nav=[...html.matchAll(/data-pane="([^"]+)"/g)].map(m=>{const button=new Element('button');button.dataset.pane=m[1];return button;});
@@ -41,14 +41,28 @@ function setup(initial={}){
     }
     return {ok:true,json:async()=>JSON.parse(JSON.stringify(state))};
   };
-  const context=vm.createContext({document:{getElementById:el,querySelectorAll:()=>nav,createElement:tag=>new Element(tag)},SoundPilotData:D,localStorage,fetch,AbortSignal,Blob,URL,confirm:()=>true,setTimeout:()=>0});
+  const window=new EventTarget();window.location={origin:'http://127.0.0.1:5500'};
+  const context=vm.createContext({document:{getElementById:el,querySelectorAll:()=>nav,createElement:tag=>new Element(tag)},window,SoundPilotData:D,localStorage,fetch,AbortSignal,Blob,URL,confirm:()=>true,setTimeout:()=>0});
   vm.runInContext(fs.readFileSync(path.join(root,'app.js'),'utf8'),context);
-  return {el,nav,store,requests};
+  return {el,nav,store,requests,window};
 }
 test('workspace tabs use the existing views and allow original tools',async()=>{
-  const app=setup();await flush();app.nav.find(b=>b.dataset.pane==='mixer').onclick();
+  const app=setup();await flush();assert.equal(app.el('pane-dashboard').hidden,false);assert.equal(app.el('pane-hearing').hidden,true);app.nav.find(b=>b.dataset.pane==='mixer').onclick();
   assert.equal(app.el('pane-mixer').hidden,false);assert.equal(app.el('pane-hearing').hidden,true);
   assert.match(app.el('simStatus').textContent,/DISARMED/);
+});
+test('switching backend clears the previous simulator approval and token state',async()=>{
+  const app=setup();await flush();app.el('simConsent').checked=true;await app.el('armSimulation').onclick();await app.el('planSimulation').onclick();
+  app.el('simConfirm').checked=true;app.el('simConfirm').onchange();assert.equal(app.el('applySimulation').disabled,false);
+  app.window.dispatchEvent(new Event('soundpilot:backendchange'));
+  assert.equal(app.el('applySimulation').disabled,true);assert.equal(app.el('simConfirm').checked,false);
+  assert.match(app.el('simStatus').textContent,/DISCONNECTED/);
+  const before=app.requests.length;await app.el('applySimulation').onclick();assert.equal(app.requests.length,before);
+});
+test('Dashboard opens Live Hearing and displays the exact Live Server startup origin',async()=>{
+  const app=setup();await flush();app.el('openLiveHearing').onclick();
+  assert.equal(app.el('pane-hearing').hidden,false);assert.equal(app.el('pane-dashboard').hidden,true);
+  assert.match(app.el('backendInstructions').textContent,/--ui-origin http:\/\/127.0.0.1:5500/);
 });
 test('workspace controller requires review then sends only the server-issued proposal ID',async()=>{
   const app=setup();await flush();

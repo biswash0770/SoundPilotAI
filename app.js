@@ -3,6 +3,8 @@
   const $=id=>document.getElementById(id), D=SoundPilotData;
   let simulation=null, token=null, ownPlanId=null, catalog=[], inventory=[], dna={...D.defaults};
   let inventoryReadable=true, dnaReadable=true, checklistReadable=true;
+  let backendEpoch=0;
+  const api=(path,options)=>globalThis.SoundPilotConnection?globalThis.SoundPilotConnection.request(path,options):fetch(path,options);
   const say=message=>{$('appNotice').textContent=message;};
   const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n;};
   const option=(value,text)=>{const n=node('option',text);n.value=String(value);return n;};
@@ -24,6 +26,28 @@
       }
     };
   }
+  $('openLiveHearing').onclick=()=>{for(const button of document.querySelectorAll('[data-pane]'))if(button.dataset.pane==='hearing')button.onclick();};
+  $('connectBackend').onclick=()=>safely(async()=>{
+    if(!globalThis.SoundPilotConnection)throw Error('Backend connection helper unavailable; reload the app');
+    const base=globalThis.SoundPilotConnection.setBase($('backendAddress').value);
+    $('backendAddress').value=base;
+    say('Backend selected. Connect measurements in Live Hearing.');
+    await refreshSimulation();
+    $('backendHelp').textContent=`Connected to ${base}. Measurements and virtual controls are available.`;
+  });
+  if(globalThis.SoundPilotConnection){
+    globalThis.SoundPilotConnection.ready.then(()=>{$('backendAddress').value=globalThis.SoundPilotConnection.base;});
+  }
+  if(typeof window!=='undefined'){
+    $('backendInstructions').textContent=`python -m hearing.service --demo --ui-origin ${window.location.origin}`;
+    window.addEventListener('soundpilot:backendchange',()=>{backendEpoch++;simulation=null;token=null;ownPlanId=null;$('applySimulation').disabled=true;$('simConfirm').checked=false;$('simStatus').textContent='DISCONNECTED · REFRESH REQUIRED';});
+    window.addEventListener('soundpilot:status',event=>{
+      const s=event.detail;
+      $('overviewSource').textContent=s.source==='demo_replay'?'Synthetic demo replay':s.source==='live'?'Python microphone / interface':'Not connected';
+      $('overviewChannels').textContent=s.measurement?.channels?.length??'—';
+      $('overviewFreshness').textContent=s.stale?`${s.status} · no fresh data`:'Fresh measurements';
+    });
+  }
 
   function renderSimulation() {
     if(!simulation)return;
@@ -43,18 +67,26 @@
     $('simulationAudit').replaceChildren(...simulation.audit.slice().reverse().map(a=>node('p',`${a.time_utc} · ${a.event} · revision ${a.revision}`)));
   }
   async function refreshSimulation() {
-    const response=await fetch('/api/simulation',{cache:'no-store',signal:AbortSignal.timeout(3000)});
-    if(!response.ok)throw Error('Virtual mixer unavailable. Open this workspace through python -m hearing.service.');
+    const epoch=backendEpoch;
+    let response;
+    try{response=await api('/api/simulation',{cache:'no-store',signal:AbortSignal.timeout(3000)});}
+    catch{throw Error('Python backend not reachable. Start the service, include --ui-origin for your exact Live Server address, then check Dashboard backend settings.');}
+    if(!response.ok)throw Error('Virtual mixer unavailable. Start Python with --ui-origin matching Live Server and check Dashboard connection settings.');
     const next=await response.json();
+    if(epoch!==backendEpoch)throw Error('Backend changed. Refresh before another action.');
     if(next.simulation_only!==true||next.hardware_writes_enabled!==false)throw Error('Unexpected simulator service; controls blocked');
     if(simulation?.pending?.id!==next.pending?.id){$('simConfirm').checked=false;ownPlanId=null;}
     simulation=next;token=next.csrf_token;renderSimulation();
   }
   async function command(body) {
+    const epoch=backendEpoch;
     if(!token)await refreshSimulation();
-    const response=await fetch('/api/simulation',{method:'POST',headers:{'Content-Type':'application/json','X-SoundPilot-Token':token},body:JSON.stringify(body),signal:AbortSignal.timeout(3000)});
+    if(epoch!==backendEpoch)throw Error('Backend changed. Preview again.');
+    const response=await api('/api/simulation',{method:'POST',headers:{'Content-Type':'application/json','X-SoundPilot-Token':token},body:JSON.stringify(body),signal:AbortSignal.timeout(3000)});
     if(!response.ok){ownPlanId=null;$('applySimulation').disabled=true;let message=await response.text();try{message=JSON.parse(message).error||message;}catch{}throw Error(message);}
-    simulation=await response.json();
+    const next=await response.json();
+    if(epoch!==backendEpoch)throw Error('Backend changed. Refresh before another action.');
+    simulation=next;
     if(simulation.simulation_only!==true||simulation.hardware_writes_enabled!==false)throw Error('Invalid simulation state');
     if(body.action==='plan')ownPlanId=simulation.pending.id;
     else if(!simulation.pending)ownPlanId=null;

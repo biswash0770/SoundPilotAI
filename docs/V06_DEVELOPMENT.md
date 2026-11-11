@@ -1,5 +1,17 @@
 # SoundPilot v0.6 — unified local workspace
 
+## Live Server workflow extension
+
+This increment reuses completed streaming, persistence, and simulator code. Dashboard adds backend setup and audio source/channel/freshness status. Navigation now matches the requested Dashboard, Live Hearing, Mixer Control, Equipment, AI Soundcheck, and Sound DNA names, alongside safety/history. AI Soundcheck remains guided preparation and measured input flags, not a trained model.
+
+Open index.html with Live Server after merging and pulling main, or use the development branch before merging. The index redirect keeps the same browser origin and storage. Original-tools.html preserves the entire prior prototype byte-for-byte. Existing recordings, configuration, and browser data remain in place. Keep local work saved before changing branches; no merge or overwrite is performed by this milestone.
+
+The local backend remains a separately running Python process. Its repeatable --ui-origin option approves exact HTTP loopback UI origins including port. CORS responses name only the approved origin and never allow credentials. Virtual POST preflight permits only Content-Type and X-SoundPilot-Token; the actual request still requires its session token, Origin, and validated command. Measurements are read-only. There are no physical-control endpoints.
+
+Connection.js detects Python-served pages at custom ports. From Live Server it defaults to 127.0.0.1:8765, accepts only loopback backend addresses, and persists explicit selection per browser origin. Changing backend pauses measurement display and clears simulator approval/token state. Late responses cannot restore an old approval. Existing capture on a previous service continues until stopped in its terminal.
+
+Validation: 77 Python tests and 23 JavaScript checks passed, including two separately running static/backend HTTP servers, CORS preflight and origin rejection, loopback URL selection/persistence, late-discovery races, navigation, approval cancellation, and original HTML byte preservation. The static server represents Live Server's HTTP role; the VS Code extension UI and full Chromium rendering were not validated here. Follow the README's current launch steps; the older 40/5 and 66/16 results below describe earlier v0.6 increments.
+
 ## Unified workspace extension
 
 The v0.6 branch already provided live measurement streaming. The next increment reuses that implementation and adds the missing unified application at the service root. It does not rebuild capture, restore sources a second time, or introduce a new runtime framework.
@@ -13,7 +25,7 @@ The v0.6 branch already provided live measurement streaming. The next increment 
 
 Run the same `python -m hearing.service --demo` command and open its printed address. The root now opens the unified workspace. Connect measurements in Hearing; use the Virtual SQ-5 tab to explicitly arm and preview a simulated change. Review the exact proposal, check its confirmation, then apply. Save a snapshot before changes if you want to restore that state. Stop cancels the pending proposal and disarms; it does not stop Python capture. The virtual mixer does not process or alter measured audio.
 
-Original `index.html` and standalone `hearing-dashboard.html` remain available through links. Local browser data is scoped to the exact origin: localhost, 127.0.0.1, port 5500, and port 8765 have separate stores. Export inventory and Sound DNA from the old origin, then import at the new one. No automatic cross-origin migration is possible. Inventory imports merge; Sound DNA imports require confirmation. The first prior saved value before a v0.6 edit is retained under its original key plus `.before-v06`. Malformed existing data blocks editing rather than being overwritten. Export browser data & backups includes those raw values. Keep exported files; this is local browser storage, not a cloud backup.
+`index.html` now opens the unified workspace. The original page is preserved as `original-tools.html`; standalone `hearing-dashboard.html` remains available. Local browser data is scoped to the exact origin: localhost, 127.0.0.1, port 5500, and port 8765 have separate stores. Export inventory and Sound DNA from the old origin, then import at the new one. No automatic cross-origin migration is possible. Inventory imports merge; Sound DNA imports require confirmation. The first prior saved value before a v0.6 edit is retained under its original key plus `.before-v06`. Malformed existing data blocks editing rather than being overwritten. Export browser data & backups includes those raw values. Keep exported files; this is local browser storage, not a cloud backup.
 
 The measurement endpoint `/api/state` remains read-only. The new `/api/simulation` accepts only a small allowlist of **virtual** actions. Mutations require the local Origin, JSON, and a service-generated session token. Proposals are generated and retained by the server; apply accepts their ID and confirmation, not arbitrary mixer commands. Stop clears pending plans; revisions prevent stale applies/restores. Audit is capped at 200 entries and snapshots at 20 per service session. State and token reset when the service restarts. Multiple browser tabs share this session; stale proposals are rejected. Only a proposal previewed in the current tab can be confirmed by that tab.
 
@@ -59,7 +71,7 @@ Replace `9` with the actual input index from the current device listing. Device 
 
 If the port is busy, use `--port 8766` and open the printed address. Start only one capture service for a device at a time. Stop a previous service with Ctrl+C before switching from demo to live. **Pause display** stops browser requests but does not stop capture. Ctrl+C in the service terminal closes the server and signals capture to stop.
 
-The original VS Code Live Server workflow for `index.html` and offline measurements still works. Live measurements must be viewed from the Python service address, because the API intentionally does not allow cross-origin access from port 5500.
+Live Server is now supported for the unified `index.html` entrypoint. Start Python with `--ui-origin` matching the exact browser origin, e.g. `python -m hearing.service --demo --ui-origin http://127.0.0.1:5500`. The default without this flag still rejects Live Server origins. No wildcard or remote origin is accepted. The read-only measurement API and guarded virtual API remain distinct.
 
 ## SQ-5 preparation (hardware testing still pending)
 

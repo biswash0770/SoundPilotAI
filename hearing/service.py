@@ -24,6 +24,21 @@ from control.session import SimulationSession
 ROOT = Path(__file__).resolve().parent.parent
 
 
+def ui_origin(value):
+    """Allow an explicit browser origin on loopback only; never wildcard CORS."""
+    try:
+        url = urlsplit(value)
+        if (url.scheme != 'http' or url.hostname not in ('127.0.0.1', 'localhost') or
+            url.username or url.password or url.path or url.query or url.fragment or
+            url.port is None or not 1 <= url.port <= 65535):
+            raise ValueError()
+        canonical = f'http://{url.hostname}:{url.port}'
+        if canonical != value: raise ValueError()
+        return canonical
+    except (ValueError, AttributeError):
+        raise ValueError('UI origin must be an exact loopback origin, e.g. http://127.0.0.1:5500') from None
+
+
 def signal_diagnostics(channels):
     """Observations, not automatic gain advice or acoustic/safety assessments."""
     notes = []
@@ -104,9 +119,10 @@ class LocalServer(ThreadingHTTPServer):
     request_queue_size = 8
 
 
-def make_server(state, *, port=8765, root=ROOT):
+def make_server(state, *, port=8765, root=ROOT, ui_origins=()):
     """Fixed loopback bind, exact Host/Origin checks, explicit static file allowlist."""
     root = Path(root)
+    approved_ui_origins = {ui_origin(value) for value in ui_origins}
     simulation = SimulationSession()
     token = secrets.token_urlsafe(32)
     static = {'/': ('app.html', 'text/html; charset=utf-8'),
@@ -114,6 +130,8 @@ def make_server(state, *, port=8765, root=ROOT):
               '/app.css': ('app.css', 'text/css; charset=utf-8'),
               '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
               '/app-state.js': ('app-state.js', 'text/javascript; charset=utf-8'),
+              '/connection.js': ('connection.js', 'text/javascript; charset=utf-8'),
+              '/original-tools.html': ('original-tools.html', 'text/html; charset=utf-8'),
               '/hearing-view.js': ('hearing-view.js', 'text/javascript; charset=utf-8'),
               '/hearing-dashboard.html': ('hearing-dashboard.html', 'text/html; charset=utf-8'),
               '/hearing-live.js': ('hearing-live.js', 'text/javascript; charset=utf-8'),
@@ -136,19 +154,29 @@ def make_server(state, *, port=8765, root=ROOT):
             self.send_header('X-Content-Type-Options', 'nosniff')
             self.send_header('Cross-Origin-Resource-Policy', 'same-origin')
             self.send_header('Content-Security-Policy', "frame-ancestors 'none'")
+            origin = self.headers.get('Origin')
+            if origin in self.origins():
+                self.send_header('Access-Control-Allow-Origin', origin)
+                self.send_header('Vary', 'Origin')
+                if self.command == 'OPTIONS' and status == 204:
+                    self.send_header('Access-Control-Allow-Methods', 'POST')
+                    self.send_header('Access-Control-Allow-Headers', 'Content-Type, X-SoundPilot-Token')
             self.end_headers()
             try:
                 self.wfile.write(body)
             except (BrokenPipeError, ConnectionResetError):
                 pass
 
+        def origins(self):
+            return approved_ui_origins | {f'http://127.0.0.1:{self.server.server_port}', f'http://localhost:{self.server.server_port}'}
+
         def local_request(self, *, require_origin=False):
             hosts = {f'127.0.0.1:{self.server.server_port}', f'localhost:{self.server.server_port}'}
-            origins = {f'http://{h}' for h in hosts}
+            origins = self.origins()
             if (self.headers.get('Host') not in hosts or
                 (self.headers.get('Origin') is not None and self.headers['Origin'] not in origins) or
-                self.headers.get('Sec-Fetch-Site') == 'cross-site'):
-                self.reply(403, b'Local same-origin access only'); return False
+                (self.headers.get('Sec-Fetch-Site') == 'cross-site' and self.headers.get('Origin') not in origins)):
+                self.reply(403, b'Local access only; approve the exact Live Server origin with --ui-origin'); return False
             if require_origin and self.headers.get('Origin') not in origins:
                 self.reply(403, b'Explicit local Origin required'); return False
             return True
@@ -195,7 +223,17 @@ def make_server(state, *, port=8765, root=ROOT):
         def reject_write(self):
             self.reply(405, b'Unsupported method')
 
-        do_PUT = do_DELETE = do_PATCH = do_OPTIONS = reject_write
+        def do_OPTIONS(self):
+            if urlsplit(self.path).path != '/api/simulation':
+                self.reply(405, b'Unsupported preflight'); return
+            if not self.local_request(require_origin=True): return
+            headers = {h.strip().lower() for h in self.headers.get('Access-Control-Request-Headers', '').split(',') if h.strip()}
+            if (self.headers.get('Access-Control-Request-Method') != 'POST' or
+                not headers <= {'content-type', 'x-soundpilot-token'}):
+                self.reply(403, b'Unsupported preflight'); return
+            self.reply(204, b'')
+
+        do_PUT = do_DELETE = do_PATCH = reject_write
 
     return LocalServer(('127.0.0.1', port), Handler)
 
@@ -239,8 +277,13 @@ def main(argv=None):
     parser.add_argument('--rate', type=int, choices=(44100,48000,96000), default=48000)
     parser.add_argument('--blocksize', type=int, default=4096)
     parser.add_argument('--port', type=int, default=8765)
+    parser.add_argument('--ui-origin', action='append', default=[], help='Explicit Live Server origin, e.g. http://127.0.0.1:5500 (repeat to allow another)')
     parser.add_argument('--sq5-profile', type=Path)
     args = parser.parse_args(argv)
+    try:
+        approved_ui = [ui_origin(value) for value in args.ui_origin]
+    except ValueError as exc:
+        parser.error(str(exc))
     if not 1 <= args.channels <= 32: parser.error('--channels must be 1–32')
     if not 128 <= args.blocksize <= 32768: parser.error('--blocksize must be 128–32768')
     if not 1024 <= args.port <= 65535: parser.error('--port must be 1024–65535')
@@ -259,7 +302,7 @@ def main(argv=None):
             parser.error(str(exc))
     state = MeasurementState('demo_replay' if args.demo else 'live')
     stop = threading.Event()
-    server = make_server(state, port=args.port)
+    server = make_server(state, port=args.port, ui_origins=approved_ui)
     producer = (lambda: run_demo(state, stop, blocksize=args.blocksize)) if args.demo else (
         lambda: run_capture(state, stop, device=args.device, channels=args.channels,
                            rate=args.rate, blocksize=args.blocksize, profile=profile))

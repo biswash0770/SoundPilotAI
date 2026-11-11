@@ -1,3 +1,30 @@
+# SoundPilot AI v0.6 — unified local application
+
+## Open with VS Code Live Server
+
+After this pull request is merged, update your local `main`. From the project folder:
+
+```powershell
+python -m pip install -r requirements-hearing.txt
+python -m hearing.service --demo --ui-origin http://127.0.0.1:5500
+```
+
+Keep that terminal running. Right-click **index.html** in VS Code and choose **Open with Live Server**. It opens v0.6 with **Dashboard, Live Hearing, Mixer Control, Equipment, AI Soundcheck, Sound DNA**, and Safety & history.
+
+If Live Server uses `localhost` or a different port, use that exact origin in `--ui-origin`. Dashboard prints a command using the actual browser origin. For example, `http://localhost:5501/app.html` needs `--ui-origin http://localhost:5501` (no path or trailing slash). Repeat the flag to explicitly allow a second local address. Remote and unknown origins remain blocked.
+
+In **Live Hearing**, click **Connect measurements**. The default Python backend is `http://127.0.0.1:8765`; change it in Dashboard if Python uses another port. This selection is saved for the current browser origin. Without Python, saved profiles, equipment, and offline files remain available; live measurements and the virtual mixer require Python.
+
+For a real input, run `python -m hearing --list-devices`, then replace `--demo` with `--live --device YOUR_INPUT_INDEX --channels 1 --rate 48000`, using a supported input/rate and keeping `--ui-origin`. Stop the prior service with Ctrl+C before changing sources.
+
+The original waveform, camera preview, practice mixer, and inventory interface are preserved byte-for-byte at **original-tools.html**, linked from Dashboard. The new index redirects within the same origin, preserving existing browser storage keys. No recording, configuration, or data files are deleted.
+
+Current validation: **77 Python tests and 23 JavaScript checks passed**, including a two-origin static-page/backend HTTP test. Full Chromium rendering is blocked by this development environment; physical SQ-5 testing remains pending. No merge, production deployment, or physical mixer control is included.
+
+See [the v0.6 guide](docs/V06_DEVELOPMENT.md) for branch testing and migration details. Earlier prototype notes below remain for reference.
+
+---
+
 # SoundPilot AI — MVP 0.1
 
 A local-first, browser-based *prototype* of an AI sound-engineering copilot for churches and small venues. This is a first UI and measurement foundation, **not yet an AI model**.
@@ -143,7 +170,7 @@ Next: complete tested ASIO capture with 32 channels on the user's Windows PC; pa
 
 ## v0.4 — Multi-brand equipment registry (research / development)
 
-- Open `index.html` through localhost, then use **Venue Equipment & Compatibility** to add the exact models at the venue. The inventory is local to the browser and can be exported as JSON. No device discovery or control is implied.
+- Open `original-tools.html` through localhost, then use **Venue Equipment & Compatibility** to add the exact models at the venue. The inventory is local to the browser and can be exported as JSON. No device discovery or control is implied.
 - Models, categories, and conservative integration status are stored in `equipment/catalog.json`.
 - Each venue gets an independent inventory in the `soundpilot.venue.v1` schema; see `equipment/example-venue.json`. Verify physical I/O, USB patch/tap, instrument output, monitor destinations, speaker/amp limits before any automation.
 - Python command: `python -m equipment --catalog` or `python -m equipment --venue equipment/example-venue.json`.
@@ -172,7 +199,7 @@ See [v0.6 setup, architecture, validation, and remaining work](docs/V06_DEVELOPM
 
 ## Unified v0.6 workspace
 
-The service address now opens one application with **Hearing, Virtual SQ-5, Equipment, Sound DNA, Soundcheck, and Safety & history**. The existing live measurements, offline imports, original tools, and saved-data formats are reused. No new runtime dependencies or launch commands are needed.
+The service address and Live Server entrypoint open **Dashboard, Live Hearing, Mixer Control, Equipment, AI Soundcheck, Sound DNA, and Safety & history**. The existing live measurements, offline imports, original tools, and saved-data formats are reused. No new runtime dependencies or launch commands are needed.
 
 Virtual changes require explicit arming, preview, and confirmation. Use snapshots for virtual rollback and **Stop simulation** to cancel pending changes. This changes only in-memory simulator faders; captured audio and physical equipment are unaffected. The local measurement API remains read-only; a separate, guarded simulator endpoint accepts only virtual actions. All physical mixer writes remain disabled.
 
