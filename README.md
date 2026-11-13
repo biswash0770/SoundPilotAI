@@ -1,3 +1,32 @@
+# SoundPilot AI v0.7 — Hearing Intelligence
+
+v0.7 adds live, evidence-based diagnostics to the working v0.6 interface. Alerts cover near-full-scale/clipping patterns, low signal, noise-like content, 50/60 Hz hum patterns, sustained tones, possible rising feedback, low-frequency dominance, and possible harshness. Every alert separates measured values from an unconfirmed cause and suggests human troubleshooting. This is a local rule-based DSP engine, not validated instrument recognition or a trained sound-quality model.
+
+Your existing Live Server workflow is unchanged:
+
+```powershell
+python -m hearing.service --demo --ui-origin http://127.0.0.1:5500
+```
+
+Open `index.html` with Live Server, select Live Hearing, and click Connect measurements. The Hearing Intelligence panel shows frequency ranges, evidence, severity, confidence, and steps. Recorded/disconnected data is marked historical. Original tools, equipment, Sound DNA, virtual SQ-5, settings, and data files remain preserved.
+
+For real audio, list devices and use `--live` with the actual device, channel count, and sample rate. Assign source types manually in Live Hearing, or use optional `--source-profiles hearing/source-profiles.example.json` after editing that example; unknown is the default and labels do not infer an instrument. Genre and musician-preference context is retained for future work, not used for automatic mixing.
+
+To test without equipment:
+
+```powershell
+python -m hearing.fixtures --output diagnostic-fixtures
+python -m hearing --wav diagnostic-fixtures/hum60.wav --intelligence --output hum-report.jsonl
+```
+
+Import the JSONL in Live Hearing. Synthetic fixtures are never played and do not establish real-world diagnostic accuracy. Physical mixer control and automatic hardware adjustments remain disabled. No merge or deployment is performed by this milestone.
+
+**Validation: 138 Python tests and 38 JavaScript checks passed.** The guided soundcheck now supports UI source assignments, optional quiet references, persistent local summaries, musician feedback, JSON export, and cautious before/after comparison. See [the soundcheck workflow and storage guide](docs/SOUNDCHECK_WORKFLOW.md). Physical SQ-5 diagnosis, real-world accuracy, and full browser visual QA remain unvalidated.
+
+See [v0.7 rules, evidence contract, source profiles, tests, and limitations](docs/V07_HEARING_INTELLIGENCE.md). The v0.6 instructions below remain for the preserved workflow.
+
+---
+
 # SoundPilot AI v0.6 — unified local application
 
 ## Open with VS Code Live Server

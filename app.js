@@ -24,6 +24,7 @@
         const selected=b===button;b.setAttribute('aria-pressed',String(selected));
         $('pane-'+b.dataset.pane).hidden=!selected;
       }
+      if(typeof window!=='undefined')window.dispatchEvent(new CustomEvent('soundpilot:pane',{detail:button.dataset.pane}));
     };
   }
   $('openLiveHearing').onclick=()=>{for(const button of document.querySelectorAll('[data-pane]'))if(button.dataset.pane==='hearing')button.onclick();};

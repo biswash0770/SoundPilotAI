@@ -30,3 +30,7 @@ test('explicit loopback backend selection survives a static page reload',async()
   const a=create(settings);await a.ready;a.setBase('http://localhost:8766');
   const b=create(settings);await b.ready;assert.equal(b.base,'http://localhost:8766');
 });
+test('v0.7 backend discovery remains compatible with the v0.6 connection workflow',async()=>{
+  const conn=create({origin:'http://localhost:9876',fetch:async()=>({ok:true,json:async()=>({version:'0.7.0',mixer_control:'disabled'})})});
+  await conn.ready;assert.equal(conn.base,'http://localhost:9876');
+});

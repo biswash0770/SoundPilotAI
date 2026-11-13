@@ -20,6 +20,7 @@ class Element {
   click(){}
 }
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
+class CustomEvent extends Event{constructor(type,options){super(type);this.detail=options.detail;}}
 function setup(initial={}){
   const elements=new Map(), requests=[], store=new Map(Object.entries(initial));
   const html=fs.readFileSync(path.join(root,'app.html'),'utf8');
@@ -42,7 +43,7 @@ function setup(initial={}){
     return {ok:true,json:async()=>JSON.parse(JSON.stringify(state))};
   };
   const window=new EventTarget();window.location={origin:'http://127.0.0.1:5500'};
-  const context=vm.createContext({document:{getElementById:el,querySelectorAll:()=>nav,createElement:tag=>new Element(tag)},window,SoundPilotData:D,localStorage,fetch,AbortSignal,Blob,URL,confirm:()=>true,setTimeout:()=>0});
+  const context=vm.createContext({document:{getElementById:el,querySelectorAll:()=>nav,createElement:tag=>new Element(tag)},window,CustomEvent,SoundPilotData:D,localStorage,fetch,AbortSignal,Blob,URL,confirm:()=>true,setTimeout:()=>0});
   vm.runInContext(fs.readFileSync(path.join(root,'app.js'),'utf8'),context);
   return {el,nav,store,requests,window};
 }
