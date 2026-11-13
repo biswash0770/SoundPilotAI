@@ -4,3 +4,4 @@
 #diagnosticAlerts{max-height:680px;overflow:auto}.diagnostic-card{border:1px solid #33485a;border-left:3px solid #84bad4;border-radius:8px;padding:14px;margin:12px 0;overflow-wrap:anywhere}.diagnostic-card h3{font-size:14px;margin:0 0 8px}.diagnostic-card p,.diagnostic-card li{font-size:12px;line-height:1.5}.diag-warning{border-left-color:#efbd72}.diag-critical{border-left-color:#ef8793}
 
 textarea{font:inherit;width:100%;background:#0e1723;color:#e7eff9;border:1px solid #3e5369;border-radius:8px;padding:10px}#soundcheckReport{overflow-wrap:anywhere}
+#mixAudit{max-height:320px;overflow:auto}#mixAudit p{font-size:12px;overflow-wrap:anywhere}#mixDiagnoses p,#mixProposals p,#mixRefusals p{padding:12px;border-left:2px solid var(--line);background:#101c28}#mixComparison{padding:16px;border:1px solid var(--line);border-radius:10px}#pane-mixing .channels{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}#mixNotice{overflow-wrap:anywhere}

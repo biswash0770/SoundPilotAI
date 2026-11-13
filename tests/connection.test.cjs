@@ -34,3 +34,8 @@ test('v0.7 backend discovery remains compatible with the v0.6 connection workflo
   const conn=create({origin:'http://localhost:9876',fetch:async()=>({ok:true,json:async()=>({version:'0.7.0',mixer_control:'disabled'})})});
   await conn.ready;assert.equal(conn.base,'http://localhost:9876');
 });
+
+test('v0.8 discovery and virtual mixing endpoint preserve loopback selection',async()=>{
+  const requests=[];const conn=create({origin:'http://localhost:9876',fetch:async(url)=>{requests.push(url);return {ok:true,json:async()=>({version:'0.8.0',mixer_control:'disabled'})};}});
+  await conn.ready;assert.equal(conn.base,'http://localhost:9876');await conn.request('/api/mixing');assert.equal(requests.at(-1),'http://localhost:9876/api/mixing');
+});

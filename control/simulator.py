@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 import json
 import math
+import secrets
 from pathlib import Path
 from hearing.sq5 import validate_profile
 
@@ -22,6 +23,9 @@ class ChannelState:
     source: str | None
     patch_verified: bool
     fader_db: float = -20.0
+    eq_low_db: float = 0.0
+    eq_high_db: float = 0.0
+    comp_threshold_db: float = 0.0
 
 class VirtualSQ5:
     """Memory-only model. No MIDI/OSC/TCP code, no attached device access."""
@@ -46,8 +50,8 @@ class VirtualSQ5:
         self._log('stop_simulation', {})
 
     def snapshot(self):
-        key = f'snapshot-{len(self._snapshots)+1}'
-        self._snapshots[key] = {ch: s.fader_db for ch,s in self.channels.items()}
+        key = 'snapshot-'+secrets.token_hex(8)
+        self._snapshots[key] = {ch: {p:getattr(s,p) for p in ('fader_db','eq_low_db','eq_high_db','comp_threshold_db')} for ch,s in self.channels.items()}
         self._log('snapshot', {'id': key})
         return key
 
@@ -93,7 +97,8 @@ class VirtualSQ5:
         if snapshot_id not in self._snapshots:
             raise CommandError('Unknown snapshot')
         # This only restores memory state in the virtual mixer.
-        for ch,v in self._snapshots[snapshot_id].items(): self.channels[ch].fader_db = v
+        for ch,values in self._snapshots[snapshot_id].items():
+            for parameter,value in values.items():setattr(self.channels[ch],parameter,value)
         self.revision += 1
         self._log('restore_virtual_snapshot', {'id':snapshot_id})
 
@@ -101,6 +106,7 @@ class VirtualSQ5:
         s = self.channels[ch]
         return dict(channel=ch, label=s.label, source=s.source,
                     verified=s.patch_verified, fader_db=s.fader_db,
+                    eq_low_db=s.eq_low_db,eq_high_db=s.eq_high_db,comp_threshold_db=s.comp_threshold_db,
                     revision=self.revision, simulation_only=True)
 
     def export_audit(self, path):

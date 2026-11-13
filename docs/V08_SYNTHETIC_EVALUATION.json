@@ -1,0 +1,231 @@
+{
+  "schema": "soundpilot.diagnostic-evaluation-result.v1",
+  "unit": "recording-level presence at any analyzed block",
+  "cases": [
+    {
+      "id": "clean",
+      "origin": "synthetic",
+      "expected": [
+        "SUSTAINED_TONE"
+      ],
+      "observed": [
+        "SUSTAINED_TONE"
+      ],
+      "false_positives": [],
+      "false_negatives": []
+    },
+    {
+      "id": "silence",
+      "origin": "synthetic",
+      "expected": [
+        "NO_SIGNAL"
+      ],
+      "observed": [
+        "NO_SIGNAL"
+      ],
+      "false_positives": [],
+      "false_negatives": []
+    },
+    {
+      "id": "clipped",
+      "origin": "synthetic",
+      "expected": [
+        "CLIPPING_PATTERN",
+        "SUSTAINED_TONE"
+      ],
+      "observed": [
+        "CLIPPING_PATTERN",
+        "SUSTAINED_TONE"
+      ],
+      "false_positives": [],
+      "false_negatives": []
+    },
+    {
+      "id": "hum50",
+      "origin": "synthetic",
+      "expected": [
+        "HUM_PATTERN",
+        "LOW_FREQUENCY_DOMINANCE",
+        "SUSTAINED_TONE"
+      ],
+      "observed": [
+        "HUM_PATTERN",
+        "LOW_FREQUENCY_DOMINANCE"
+      ],
+      "false_positives": [],
+      "false_negatives": [
+        "SUSTAINED_TONE"
+      ]
+    },
+    {
+      "id": "hum60",
+      "origin": "synthetic",
+      "expected": [
+        "HUM_PATTERN",
+        "LOW_FREQUENCY_DOMINANCE",
+        "SUSTAINED_TONE"
+      ],
+      "observed": [
+        "HUM_PATTERN",
+        "LOW_FREQUENCY_DOMINANCE"
+      ],
+      "false_positives": [],
+      "false_negatives": [
+        "SUSTAINED_TONE"
+      ]
+    },
+    {
+      "id": "noise",
+      "origin": "synthetic",
+      "expected": [
+        "NOISE_LIKE"
+      ],
+      "observed": [
+        "NOISE_LIKE"
+      ],
+      "false_positives": [],
+      "false_negatives": []
+    },
+    {
+      "id": "feedback_like",
+      "origin": "synthetic",
+      "expected": [
+        "POSSIBLE_FEEDBACK",
+        "SUSTAINED_TONE"
+      ],
+      "observed": [
+        "POSSIBLE_FEEDBACK",
+        "SUSTAINED_TONE"
+      ],
+      "false_positives": [],
+      "false_negatives": []
+    },
+    {
+      "id": "low_band",
+      "origin": "synthetic",
+      "expected": [
+        "LOW_FREQUENCY_DOMINANCE",
+        "SUSTAINED_TONE"
+      ],
+      "observed": [
+        "LOW_FREQUENCY_DOMINANCE",
+        "SUSTAINED_TONE"
+      ],
+      "false_positives": [],
+      "false_negatives": []
+    },
+    {
+      "id": "harsh_band",
+      "origin": "synthetic",
+      "expected": [
+        "POSSIBLE_HARSHNESS"
+      ],
+      "observed": [
+        "POSSIBLE_HARSHNESS"
+      ],
+      "false_positives": [],
+      "false_negatives": []
+    }
+  ],
+  "metrics": {
+    "CLIPPING_PATTERN": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "tn": 8,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "DC_OFFSET": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "tn": 9,
+      "precision": null,
+      "recall": null
+    },
+    "HUM_PATTERN": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "tn": 7,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "LOW_FREQUENCY_DOMINANCE": {
+      "tp": 3,
+      "fp": 0,
+      "fn": 0,
+      "tn": 6,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "LOW_SIGNAL": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "tn": 9,
+      "precision": null,
+      "recall": null
+    },
+    "NEAR_FULL_SCALE": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "tn": 9,
+      "precision": null,
+      "recall": null
+    },
+    "NOISE_LIKE": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "tn": 8,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "NO_SIGNAL": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "tn": 8,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "POSSIBLE_FEEDBACK": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "tn": 8,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "POSSIBLE_HARSHNESS": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "tn": 8,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "SUSTAINED_TONE": {
+      "tp": 4,
+      "fp": 0,
+      "fn": 2,
+      "tn": 3,
+      "precision": 1.0,
+      "recall": 0.6666666666666666
+    },
+    "VERY_QUIET": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "tn": 9,
+      "precision": null,
+      "recall": null
+    }
+  },
+  "real_recordings": 0,
+  "synthetic_cases": 9,
+  "limitation": "Human labels and dataset representativeness are unverified. These counts do not establish instrument recognition, causality, perceptual quality or general real-world reliability."
+}

@@ -1,3 +1,21 @@
+# SoundPilot AI v0.8 — AI Mixing Intelligence
+
+v0.8 connects Hearing Intelligence to a deterministic decision engine, independent safety controller, and the existing virtual SQ-5. It processes the same PCM through an offline fader/EQ/dynamics model to measure a trial, verifies readback, and restores unsuccessful changes. Physical writes, routing, monitors/IEMs, preamp and phantom control remain disabled. This is a virtual engineering lab, not a validated autonomous hardware engineer.
+
+The **AI Mixing Intelligence** tab includes evidence, proposals, refusals, mapping review, bounded virtual automation, modeled comparisons, snapshots, audit export, Stop and manual override. The soundcheck adds church source guides. Existing v0.7 reports, preferences, equipment, browser keys, Live Server workflow, and the VS Code update task are preserved.
+
+```powershell
+python -m hearing.service --demo --ui-origin http://127.0.0.1:5500
+```
+
+Open `index.html` through Live Server. Analyze a synthetic case, review/verify the virtual map, authorize and arm automation, then run one virtual cycle. No mixer or microphone is needed. Use the exact browser origin if its host/port differs.
+
+**Validation: 176 Python tests and 44 JavaScript checks passed.** The nine-case synthetic evaluation retains two missed sustained-tone labels; no real-world reliability is claimed. Browser visual testing remains blocked by the environment’s Chromium socket restriction.
+
+Read [the complete v0.8 setup, safety policy, tests, offline WAV evaluation and limitations](docs/V08_MIXING_INTELLIGENCE.md). The development branch is `soundpilot-v0.8-mixing-intelligence`; automatic updates follow your checked-out branch and do not install an unmerged feature on `main`.
+
+---
+
 # SoundPilot AI v0.7 — Hearing Intelligence
 
 v0.7 adds live, evidence-based diagnostics to the working v0.6 interface. Alerts cover near-full-scale/clipping patterns, low signal, noise-like content, 50/60 Hz hum patterns, sustained tones, possible rising feedback, low-frequency dominance, and possible harshness. Every alert separates measured values from an unconfirmed cause and suggests human troubleshooting. This is a local rule-based DSP engine, not validated instrument recognition or a trained sound-quality model.
