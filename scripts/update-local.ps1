@@ -9,6 +9,13 @@ try {
     $branch = (& git branch --show-current).Trim()
     if (-not $branch) { throw "Detached HEAD: automatic update skipped." }
 
+    # Development branches require an explicit reviewed pull. Never automatically
+    # install unmerged development work; approved main retains the existing flow.
+    if ($branch -ne "main") {
+        Write-Host "SoundPilot: Automatic updates only apply to main. Development branch '$branch' requires a reviewed manual pull." -ForegroundColor Yellow
+        exit 0
+    }
+
     $modified = @(& git status --porcelain --untracked-files=no)
     if ($LASTEXITCODE -ne 0) { throw "Could not check local changes." }
     if ($modified.Count -gt 0) {
@@ -17,6 +24,17 @@ try {
     }
 
     # Never swap source files underneath the currently running local hearing service.
+    # Also refuse updates for custom-port SoundPilot processes. If process inspection
+    # fails, ErrorAction Stop exits without fetching or changing source files.
+    $soundPilotProcesses = @(Get-CimInstance Win32_Process -ErrorAction Stop | Where-Object {
+        $_.Name -match '^(python|pythonw|py)(\.exe)?$' -and
+        $_.CommandLine -match '(?i)(-m\s+hearing\.service|launcher\.py)'
+    })
+    if ($soundPilotProcesses.Count -gt 0) {
+        Write-Host "SoundPilot: A backend/launcher is running (possibly on a custom port). Stop it before updating." -ForegroundColor Yellow
+        exit 0
+    }
+
     $listening = Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction SilentlyContinue
     if ($listening) {
         Write-Host "SoundPilot: Backend is running on port 8765. Stop it before updating." -ForegroundColor Yellow

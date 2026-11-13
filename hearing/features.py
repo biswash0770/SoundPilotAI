@@ -21,5 +21,11 @@ def describe(frames, rate):
             transient_interpretation='Envelope rises, not instrument/onset recognition',window_seconds=n/rate))
     loudest=max(r['rms_dbfs'] for r in rows)
     for r in rows:r['relative_to_loudest_input_db']=r['rms_dbfs']-loudest
-    return dict(schema='soundpilot.features.v1',channels=rows,noise_floor_estimate=None,
+    overlap=[]
+    for i,left in enumerate(rows):
+        for right in rows[i+1:]:
+            if min(left['rms_dbfs'],right['rms_dbfs'])< -55:continue
+            common=sum(min(a['energy_ratio'],b['energy_ratio']) for a,b in zip(left['bands'],right['bands']))
+            if common>.8:overlap.append(dict(channels=[left['channel'],right['channel']],shared_band_fraction=round(common,4),interpretation='Coarse spectral overlap only; masking and intelligibility are unconfirmed'))
+    return dict(schema='soundpilot.features.v1',channels=rows,masking_indicators=overlap[:20],noise_floor_estimate=None,
         limitation='Short-window descriptors, not programme loudness, subjective quality, or comparable source loudness. Noise floor requires operator-declared quiet reference.')

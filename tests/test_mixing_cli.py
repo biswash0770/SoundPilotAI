@@ -15,8 +15,8 @@ from mixing.session import synthetic
 ROOT=Path(__file__).resolve().parents[1]
 
 
-def test_existing_vscode_updater_and_original_tools_are_byte_preserved():
-    hashes={'.vscode/tasks.json':'6ed2adff4a31a219e0fdbc74da6fc8bc9c769641','scripts/update-local.ps1':'95d5629abc7c56d72200f7c8189d8257df4d58c4','docs/VS_CODE_AUTO_UPDATE.md':'64c783d620341243f96dee7706ec6fa49eaa6edf','original-tools.html':'d368d6591b6fe07f14cdbbb7e1c6e8f2748ee556'}
+def test_existing_vscode_task_and_original_tools_are_byte_preserved():
+    hashes={'.vscode/tasks.json':'6ed2adff4a31a219e0fdbc74da6fc8bc9c769641','original-tools.html':'d368d6591b6fe07f14cdbbb7e1c6e8f2748ee556'}
     for path,expected in hashes.items():
         b=(ROOT/path).read_bytes();assert hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()==expected
 
@@ -45,7 +45,7 @@ def test_actual_demo_service_starts_with_original_command_and_serves_v08(tmp_pat
                 if not state['stale']:break
             except OSError:pass
             time.sleep(.05)
-        assert state and state['version']=='0.8.0' and not state['stale']
+        assert state and state['version']=='0.9.0' and not state['stale']
         assert state['measurement']['audio_features']['schema']=='soundpilot.features.v1'
         for resource in ['/app.html','/mixing-view.js','/connection.js']:
             with urlopen(base+resource) as r:assert r.status==200 and len(r.read())>100

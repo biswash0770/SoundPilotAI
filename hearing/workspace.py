@@ -51,6 +51,7 @@ class WorkspaceStore:
     def __init__(self, directory=None):
         self.lock = threading.RLock()
         self.persistent = directory is not None
+        self.directory = directory
         if directory is not None:
             root=Path(directory);root.mkdir(parents=True,exist_ok=True)
             database=str(root/'workspace.sqlite3')

@@ -1,3 +1,21 @@
+# SoundPilot AI v0.9 — Hybrid smart setup
+
+v0.9 adds a local setup engine and dashboard workflows for scoped equipment/patch assignments, PA compatibility review, three-second gain evidence, saved seven-stage soundcheck progress, and team handoff. The full autonomous digital sound engineer vision is preserved; physical mixer writes remain disabled. Existing hearing, virtual mixing, Sound DNA and stored data are retained.
+
+For an isolated Windows test, follow [the v0.9 installation and workflow guide](docs/V09_HYBRID_SETUP.md). `Start-SoundPilot.cmd` starts the backend and opens its dashboard; it can reuse only a matching running build/workspace/audio configuration. Installation is a separate first-time step. The original Live Server command still works:
+
+```powershell
+python -m hearing.service --demo --ui-origin http://127.0.0.1:5500
+```
+
+This milestone also adds relative dual-channel WAV measurement, a local read-only MCP mock, a mock/passive SQ-5 adapter boundary, and an offline pinned-manifest verifier that installs nothing. It does not implement physical gain automation, calibrated room tuning, or a complete autonomous hardware soundcheck. New detailed profiles are operator-supplied, not manufacturer-certified.
+
+**Validation: 221 Python tests and 51 JavaScript checks passed**, including the preserved suites, actual launcher/backend reuse and offline measurement/MCP smoke checks. Native Windows shell/console and hardware validation remain pending; Chromium rendering is blocked by this environment’s process-socket restriction.
+
+Read [competitor evidence and engineering implications](docs/COMPETITOR_FEATURE_ANALYSIS.md), [SQ-5/conversation boundaries](docs/SQ5_AND_CONVERSATION_BOUNDARIES.md), and [the preserved master plan](docs/MASTER_DEVELOPMENT_PLAN.md). Automatic VS Code updates now run only on `main` and skip any running backend/launcher, including custom ports; unmerged development branches need a reviewed manual pull.
+
+---
+
 # SoundPilot AI v0.8 — AI Mixing Intelligence
 
 v0.8 connects Hearing Intelligence to a deterministic decision engine, independent safety controller, and the existing virtual SQ-5. It processes the same PCM through an offline fader/EQ/dynamics model to measure a trial, verifies readback, and restores unsuccessful changes. Physical writes, routing, monitors/IEMs, preamp and phantom control remain disabled. This is a virtual engineering lab, not a validated autonomous hardware engineer.

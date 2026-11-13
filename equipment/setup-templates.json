@@ -1,0 +1,425 @@
+{
+  "schema": "soundpilot.equipment.setup-templates.v1",
+  "templates": [
+    {
+      "category": "digital_mixer",
+      "required_profile_fields": [
+        "manufacturer",
+        "model",
+        "connections",
+        "manual_url",
+        "specs",
+        "specs_reviewed"
+      ],
+      "controls": {
+        "physical_writes": "disabled",
+        "setup_guidance": "operator_confirmed",
+        "safety_critical": "manual_review_required"
+      },
+      "instructions": [
+        "Identify exact model and manufacturer manual.",
+        "Confirm documented signal level, connector and power requirements; connectors alone do not establish compatibility.",
+        "Record and verify each endpoint with the on-site operator. No camera inference of hidden wiring."
+      ]
+    },
+    {
+      "category": "audio_interface",
+      "required_profile_fields": [
+        "manufacturer",
+        "model",
+        "connections",
+        "manual_url",
+        "specs",
+        "specs_reviewed"
+      ],
+      "controls": {
+        "physical_writes": "disabled",
+        "setup_guidance": "operator_confirmed",
+        "safety_critical": "manual_review_required"
+      },
+      "instructions": [
+        "Identify exact model and manufacturer manual.",
+        "Confirm documented signal level, connector and power requirements; connectors alone do not establish compatibility.",
+        "Record and verify each endpoint with the on-site operator. No camera inference of hidden wiring."
+      ]
+    },
+    {
+      "category": "stage_box",
+      "required_profile_fields": [
+        "manufacturer",
+        "model",
+        "connections",
+        "manual_url",
+        "specs",
+        "specs_reviewed"
+      ],
+      "controls": {
+        "physical_writes": "disabled",
+        "setup_guidance": "operator_confirmed",
+        "safety_critical": "manual_review_required"
+      },
+      "instructions": [
+        "Identify exact model and manufacturer manual.",
+        "Confirm documented signal level, connector and power requirements; connectors alone do not establish compatibility.",
+        "Record and verify each endpoint with the on-site operator. No camera inference of hidden wiring."
+      ]
+    },
+    {
+      "category": "microphone",
+      "required_profile_fields": [
+        "manufacturer",
+        "model",
+        "connections",
+        "manual_url",
+        "specs",
+        "specs_reviewed"
+      ],
+      "controls": {
+        "physical_writes": "disabled",
+        "setup_guidance": "operator_confirmed",
+        "safety_critical": "manual_review_required"
+      },
+      "instructions": [
+        "Identify exact model and manufacturer manual.",
+        "Confirm documented signal level, connector and power requirements; connectors alone do not establish compatibility.",
+        "Record and verify each endpoint with the on-site operator. No camera inference of hidden wiring."
+      ]
+    },
+    {
+      "category": "di_box",
+      "required_profile_fields": [
+        "manufacturer",
+        "model",
+        "connections",
+        "manual_url",
+        "specs",
+        "specs_reviewed"
+      ],
+      "controls": {
+        "physical_writes": "disabled",
+        "setup_guidance": "operator_confirmed",
+        "safety_critical": "manual_review_required"
+      },
+      "instructions": [
+        "Identify exact model and manufacturer manual.",
+        "Confirm documented signal level, connector and power requirements; connectors alone do not establish compatibility.",
+        "Record and verify each endpoint with the on-site operator. No camera inference of hidden wiring."
+      ]
+    },
+    {
+      "category": "acoustic_guitar",
+      "required_profile_fields": [
+        "manufacturer",
+        "model",
+        "connections",
+        "manual_url",
+        "specs",
+        "specs_reviewed"
+      ],
+      "controls": {
+        "physical_writes": "disabled",
+        "setup_guidance": "operator_confirmed",
+        "safety_critical": "manual_review_required"
+      },
+      "instructions": [
+        "Identify exact model and manufacturer manual.",
+        "Confirm documented signal level, connector and power requirements; connectors alone do not establish compatibility.",
+        "Record and verify each endpoint with the on-site operator. No camera inference of hidden wiring."
+      ]
+    },
+    {
+      "category": "electric_guitar",
+      "required_profile_fields": [
+        "manufacturer",
+        "model",
+        "connections",
+        "manual_url",
+        "specs",
+        "specs_reviewed"
+      ],
+      "controls": {
+        "physical_writes": "disabled",
+        "setup_guidance": "operator_confirmed",
+        "safety_critical": "manual_review_required"
+      },
+      "instructions": [
+        "Identify exact model and manufacturer manual.",
+        "Confirm documented signal level, connector and power requirements; connectors alone do not establish compatibility.",
+        "Record and verify each endpoint with the on-site operator. No camera inference of hidden wiring."
+      ]
+    },
+    {
+      "category": "guitar_processor",
+      "required_profile_fields": [
+        "manufacturer",
+        "model",
+        "connections",
+        "manual_url",
+        "specs",
+        "specs_reviewed"
+      ],
+      "controls": {
+        "physical_writes": "disabled",
+        "setup_guidance": "operator_confirmed",
+        "safety_critical": "manual_review_required"
+      },
+      "instructions": [
+        "Identify exact model and manufacturer manual.",
+        "Confirm documented signal level, connector and power requirements; connectors alone do not establish compatibility.",
+        "Record and verify each endpoint with the on-site operator. No camera inference of hidden wiring."
+      ]
+    },
+    {
+      "category": "guitar_amplifier",
+      "required_profile_fields": [
+        "manufacturer",
+        "model",
+        "connections",
+        "manual_url",
+        "specs",
+        "specs_reviewed"
+      ],
+      "controls": {
+        "physical_writes": "disabled",
+        "setup_guidance": "operator_confirmed",
+        "safety_critical": "manual_review_required"
+      },
+      "instructions": [
+        "Identify exact model and manufacturer manual.",
+        "Confirm documented signal level, connector and power requirements; connectors alone do not establish compatibility.",
+        "Record and verify each endpoint with the on-site operator. No camera inference of hidden wiring."
+      ]
+    },
+    {
+      "category": "bass_guitar",
+      "required_profile_fields": [
+        "manufacturer",
+        "model",
+        "connections",
+        "manual_url",
+        "specs",
+        "specs_reviewed"
+      ],
+      "controls": {
+        "physical_writes": "disabled",
+        "setup_guidance": "operator_confirmed",
+        "safety_critical": "manual_review_required"
+      },
+      "instructions": [
+        "Identify exact model and manufacturer manual.",
+        "Confirm documented signal level, connector and power requirements; connectors alone do not establish compatibility.",
+        "Record and verify each endpoint with the on-site operator. No camera inference of hidden wiring."
+      ]
+    },
+    {
+      "category": "keyboard",
+      "required_profile_fields": [
+        "manufacturer",
+        "model",
+        "connections",
+        "manual_url",
+        "specs",
+        "specs_reviewed"
+      ],
+      "controls": {
+        "physical_writes": "disabled",
+        "setup_guidance": "operator_confirmed",
+        "safety_critical": "manual_review_required"
+      },
+      "instructions": [
+        "Identify exact model and manufacturer manual.",
+        "Confirm documented signal level, connector and power requirements; connectors alone do not establish compatibility.",
+        "Record and verify each endpoint with the on-site operator. No camera inference of hidden wiring."
+      ]
+    },
+    {
+      "category": "acoustic_drums",
+      "required_profile_fields": [
+        "manufacturer",
+        "model",
+        "connections",
+        "manual_url",
+        "specs",
+        "specs_reviewed"
+      ],
+      "controls": {
+        "physical_writes": "disabled",
+        "setup_guidance": "operator_confirmed",
+        "safety_critical": "manual_review_required"
+      },
+      "instructions": [
+        "Identify exact model and manufacturer manual.",
+        "Confirm documented signal level, connector and power requirements; connectors alone do not establish compatibility.",
+        "Record and verify each endpoint with the on-site operator. No camera inference of hidden wiring."
+      ]
+    },
+    {
+      "category": "electronic_drums",
+      "required_profile_fields": [
+        "manufacturer",
+        "model",
+        "connections",
+        "manual_url",
+        "specs",
+        "specs_reviewed"
+      ],
+      "controls": {
+        "physical_writes": "disabled",
+        "setup_guidance": "operator_confirmed",
+        "safety_critical": "manual_review_required"
+      },
+      "instructions": [
+        "Identify exact model and manufacturer manual.",
+        "Confirm documented signal level, connector and power requirements; connectors alone do not establish compatibility.",
+        "Record and verify each endpoint with the on-site operator. No camera inference of hidden wiring."
+      ]
+    },
+    {
+      "category": "main_speaker",
+      "required_profile_fields": [
+        "manufacturer",
+        "model",
+        "connections",
+        "manual_url",
+        "specs",
+        "specs_reviewed"
+      ],
+      "controls": {
+        "physical_writes": "disabled",
+        "setup_guidance": "operator_confirmed",
+        "safety_critical": "manual_review_required"
+      },
+      "instructions": [
+        "Identify exact model and manufacturer manual.",
+        "Confirm documented signal level, connector and power requirements; connectors alone do not establish compatibility.",
+        "Record and verify each endpoint with the on-site operator. No camera inference of hidden wiring."
+      ]
+    },
+    {
+      "category": "subwoofer",
+      "required_profile_fields": [
+        "manufacturer",
+        "model",
+        "connections",
+        "manual_url",
+        "specs",
+        "specs_reviewed"
+      ],
+      "controls": {
+        "physical_writes": "disabled",
+        "setup_guidance": "operator_confirmed",
+        "safety_critical": "manual_review_required"
+      },
+      "instructions": [
+        "Identify exact model and manufacturer manual.",
+        "Confirm documented signal level, connector and power requirements; connectors alone do not establish compatibility.",
+        "Record and verify each endpoint with the on-site operator. No camera inference of hidden wiring."
+      ]
+    },
+    {
+      "category": "power_amplifier",
+      "required_profile_fields": [
+        "manufacturer",
+        "model",
+        "connections",
+        "manual_url",
+        "specs",
+        "specs_reviewed"
+      ],
+      "controls": {
+        "physical_writes": "disabled",
+        "setup_guidance": "operator_confirmed",
+        "safety_critical": "manual_review_required"
+      },
+      "instructions": [
+        "Identify exact model and manufacturer manual.",
+        "Confirm documented signal level, connector and power requirements; connectors alone do not establish compatibility.",
+        "Record and verify each endpoint with the on-site operator. No camera inference of hidden wiring."
+      ]
+    },
+    {
+      "category": "speaker_processor",
+      "required_profile_fields": [
+        "manufacturer",
+        "model",
+        "connections",
+        "manual_url",
+        "specs",
+        "specs_reviewed"
+      ],
+      "controls": {
+        "physical_writes": "disabled",
+        "setup_guidance": "operator_confirmed",
+        "safety_critical": "manual_review_required"
+      },
+      "instructions": [
+        "Identify exact model and manufacturer manual.",
+        "Confirm documented signal level, connector and power requirements; connectors alone do not establish compatibility.",
+        "Record and verify each endpoint with the on-site operator. No camera inference of hidden wiring."
+      ]
+    },
+    {
+      "category": "stage_monitor",
+      "required_profile_fields": [
+        "manufacturer",
+        "model",
+        "connections",
+        "manual_url",
+        "specs",
+        "specs_reviewed"
+      ],
+      "controls": {
+        "physical_writes": "disabled",
+        "setup_guidance": "operator_confirmed",
+        "safety_critical": "manual_review_required"
+      },
+      "instructions": [
+        "Identify exact model and manufacturer manual.",
+        "Confirm documented signal level, connector and power requirements; connectors alone do not establish compatibility.",
+        "Record and verify each endpoint with the on-site operator. No camera inference of hidden wiring."
+      ]
+    },
+    {
+      "category": "iem_system",
+      "required_profile_fields": [
+        "manufacturer",
+        "model",
+        "connections",
+        "manual_url",
+        "specs",
+        "specs_reviewed"
+      ],
+      "controls": {
+        "physical_writes": "disabled",
+        "setup_guidance": "operator_confirmed",
+        "safety_critical": "manual_review_required"
+      },
+      "instructions": [
+        "Identify exact model and manufacturer manual.",
+        "Confirm documented signal level, connector and power requirements; connectors alone do not establish compatibility.",
+        "Record and verify each endpoint with the on-site operator. No camera inference of hidden wiring."
+      ]
+    },
+    {
+      "category": "wireless_microphone",
+      "required_profile_fields": [
+        "manufacturer",
+        "model",
+        "connections",
+        "manual_url",
+        "specs",
+        "specs_reviewed"
+      ],
+      "controls": {
+        "physical_writes": "disabled",
+        "setup_guidance": "operator_confirmed",
+        "safety_critical": "manual_review_required"
+      },
+      "instructions": [
+        "Identify exact model and manufacturer manual.",
+        "Confirm documented signal level, connector and power requirements; connectors alone do not establish compatibility.",
+        "Record and verify each endpoint with the on-site operator. No camera inference of hidden wiring."
+      ]
+    }
+  ]
+}

@@ -39,3 +39,4 @@ test('v0.8 discovery and virtual mixing endpoint preserve loopback selection',as
   const requests=[];const conn=create({origin:'http://localhost:9876',fetch:async(url)=>{requests.push(url);return {ok:true,json:async()=>({version:'0.8.0',mixer_control:'disabled'})};}});
   await conn.ready;assert.equal(conn.base,'http://localhost:9876');await conn.request('/api/mixing');assert.equal(requests.at(-1),'http://localhost:9876/api/mixing');
 });
+test('v0.9 setup and health remain loopback-scoped',async()=>{const conn=create({origin:'http://localhost:9876',fetch:async()=>({ok:true,json:async()=>({version:'0.9.0',mixer_control:'disabled'})})});await conn.ready;assert.equal(conn.base,'http://localhost:9876');await conn.request('/api/setup/patch-guide?device_id=mic&connector=xlr_mic&input_kind=mic&di=false');await conn.request('/api/health');await assert.rejects(conn.request('/api/setup/../../control'));});
