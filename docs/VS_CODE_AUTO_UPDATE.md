@@ -1,6 +1,6 @@
 # VS Code automatic updates (opt-in)
 
-This project includes a **safe update check on folder open** task. It checks the GitHub upstream of the *currently checked-out branch*; it does not switch branches, merge pull requests, deploy the app, or start the audio backend.
+This project includes a **safe update check on folder open** task. It checks the GitHub upstream of `main` only; development branches require an explicit reviewed manual pull. It it does not switch branches, merge pull requests, deploy the app, or start the audio backend.
 
 ## Enable once
 1. Open the **soundpilot-mvp** folder itself in VS Code (**File > Open Folder**), not the containing `soundpilot-v0.5` folder.
@@ -10,9 +10,9 @@ This project includes a **safe update check on folder open** task. It checks the
 
 ## Safety rules
 - No changes if tracked code has local edits (untracked cache folders do not block the check).
-- No changes if the local backend is listening on port **8765**.
+- No changes if the local backend is listening on port **8765**, or a Python SoundPilot backend/launcher process is detected on any port. Failed Windows process inspection stops the update without fetching or merging.
 - No changes on detached HEAD, unknown upstream, divergent history, or a fetch/merge error.
-- Updates only by `git merge --ff-only` from that branch's `origin/...` tracking branch.
+- Updates only `main` by `git merge --ff-only` from its `origin/...` tracking branch; development branches are skipped.
 - A change sitting in a separate feature branch or an unmerged pull request is **not** installed automatically.
 - The task does not install dependencies, restart Python, or refresh your browser. Restart the backend after an update and hard-refresh the Live Server page. Inspect the release notes before running new code.
 

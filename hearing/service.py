@@ -23,6 +23,10 @@ import numpy as np
 from .dsp import analyze
 from .features import describe
 from mixing.session import MixingSession
+from hybrid.session import SetupSession
+from hybrid.gain import GainCapture
+from hybrid.equipment import patch_advice
+from launcher import code_id,workspace_id,default_directory
 from .intelligence import DiagnosticEngine, load_profiles
 from .intelligence import validate_profiles, PROFILES
 from .workspace import WorkspaceStore, SoundcheckWorkspace, compare_reports, clone
@@ -85,6 +89,7 @@ class MeasurementState:
         self.instance_id = uuid.uuid4().hex
         self.capture_identity = clone(capture_identity or {'kind':'not_supplied','hardware_verified':False})
         self.workspace = SoundcheckWorkspace(self.store)
+        self.gain_capture = GainCapture(clock)
 
     def publish(self, frames, rate, *, labels=None, patch_verification='not_provided'):
         if frames.ndim != 2 or not 1 <= frames.shape[1] <= 32:
@@ -92,7 +97,7 @@ class MeasurementState:
         channels = [m.as_dict() for m in analyze(frames, rate, labels)]
         with self.analysis_lock:
             intelligence = self.intelligence.process(frames, rate, labels, now=self.clock(), meters=channels)
-            payload = dict(version='0.8.0', capture_mode=self.mode,
+            payload = dict(version='0.9.0', capture_mode=self.mode,
                        capture_identity=self.capture_identity,
                        timestamp_utc=datetime.now(timezone.utc).isoformat(),
                        sample_rate_hz=rate, frame_count=len(frames),
@@ -105,6 +110,7 @@ class MeasurementState:
                 payload['audio_features']['noise_floor_estimate']=dict(method='operator_declared_quiet_reference',
                     rms_dbfs=self.workspace.reference['rms_dbfs'],independently_verified_quiet=False,
                     interpretation='Conditional captured-background estimate only if the operator quiet condition held; may include legitimate source/ambient energy, not hardware self-noise or SNR')
+            self.gain_capture.feed(frames,payload,self.clock())
             json.dumps(payload, allow_nan=False)
             with self.lock:
                 self.sequence += 1
@@ -140,11 +146,13 @@ class MeasurementState:
             with self.analysis_lock:
                 self.intelligence.reset()
                 self.workspace.interrupt('Capture reported missing or invalid samples')
+                self.gain_capture.interrupt('Capture reported missing or invalid samples')
                 with self.lock:self.received_at=None
 
     def finish(self, status, message):
         with self.analysis_lock:
             self.workspace.interrupt('Capture stopped or failed')
+            self.gain_capture.interrupt('Capture stopped or failed')
             with self.lock:
                 self.status, self.event = status, str(message)[:500]
 
@@ -162,6 +170,7 @@ class MeasurementState:
             if self.workspace.active:raise ValueError('Finish the current soundcheck before changing source profiles')
             revision=self.store.save_profiles(config,self.profile_revision)
             self.intelligence=DiagnosticEngine(config);self.profile_revision=revision
+            self.gain_capture.interrupt('Source profiles changed')
             self.workspace.interrupt('Source profiles changed');self.workspace.signature=None;self.workspace.last_at=None
             with self.lock:
                 self.latest=None;self.received_at=None
@@ -205,7 +214,7 @@ class MeasurementState:
         with self.lock:
             age = None if self.received_at is None else max(0, self.clock()-self.received_at)
             stale = age is None or age > 2 or self.status != 'running'
-            return dict(version='0.8.0', source=self.mode, status=self.status,
+            return dict(version='0.9.0', source=self.mode, status=self.status,
                         sequence=self.sequence, stale=stale,
                         age_ms=None if age is None else round(age*1000),
                         event=self.event, dropped_blocks=self.dropped_blocks,
@@ -224,6 +233,8 @@ def make_server(state, *, port=8765, root=ROOT, ui_origins=()):
     approved_ui_origins = {ui_origin(value) for value in ui_origins}
     simulation = SimulationSession()
     mixing = MixingSession(simulation,state.mixing_input,clock=state.clock)
+    setup = SetupSession(state,mixing)
+    runtime_code_id = code_id(ROOT)  # Pin loaded build identity; never re-label a running process after on-disk updates.
     token = secrets.token_urlsafe(32)
     static = {'/': ('app.html', 'text/html; charset=utf-8'),
               '/app.html': ('app.html', 'text/html; charset=utf-8'),
@@ -233,6 +244,8 @@ def make_server(state, *, port=8765, root=ROOT, ui_origins=()):
               '/connection.js': ('connection.js', 'text/javascript; charset=utf-8'),
               '/original-tools.html': ('original-tools.html', 'text/html; charset=utf-8'),
               '/diagnostic-view.js': ('diagnostic-view.js', 'text/javascript; charset=utf-8'),
+              '/setup-view.js': ('setup-view.js', 'text/javascript; charset=utf-8'),
+              '/equipment/setup-templates.json': ('equipment/setup-templates.json', 'application/json'),
               '/mixing-view.js': ('mixing-view.js', 'text/javascript; charset=utf-8'),
               '/soundcheck.js': ('soundcheck.js', 'text/javascript; charset=utf-8'),
               '/hearing-view.js': ('hearing-view.js', 'text/javascript; charset=utf-8'),
@@ -287,6 +300,24 @@ def make_server(state, *, port=8765, root=ROOT, ui_origins=()):
         def do_GET(self):
             if not self.local_request(): return
             path = urlsplit(self.path).path
+            if path=='/api/health':
+                health=dict(service='soundpilot-local',version='0.9.0',code_id=runtime_code_id,
+                    workspace_id=workspace_id(getattr(state.store,'directory',None) or default_directory()),mode=state.mode,
+                    instance_id=state.instance_id,pid=os.getpid(),capture_config=getattr(state,'launch_config',{}),capture_status=state.snapshot()['status'],hardware_writes_enabled=False,safe_to_update=False)
+                self.reply(200,json.dumps(health).encode(),'application/json');return
+            if path in ('/api/setup','/api/setup/patch-guide'):
+                try:
+                    if path=='/api/setup':result=setup.read()
+                    else:
+                        q=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+                        if set(q)!={'device_id','connector','input_kind','di'} or any(len(v)!=1 for v in q.values()) or q['di'][0]not in ('true','false'):raise ValueError('Invalid patch guide query')
+                        device=next((d for d in setup.db.load()['devices'] if d['id']==q['device_id'][0]),None)
+                        if not device:raise ValueError('Select a saved source device')
+                        result=patch_advice(device,q['connector'][0],q['input_kind'][0],q['di'][0]=='true')
+                    self.reply(200,json.dumps(result,allow_nan=False).encode(),'application/json')
+                except (ValueError,TypeError,ConnectionError) as exc:self.reply(400,json.dumps({'error':str(exc)}).encode(),'application/json')
+                except (sqlite3.Error,OSError):self.reply(503,b'Setup storage unavailable; existing data preserved')
+                return
             if path=='/api/mixing':
                 try:self.reply(200,json.dumps(mixing.read(),allow_nan=False).encode(),'application/json')
                 except (ValueError,ConnectionError) as exc:self.reply(503,json.dumps({'error':str(exc)}).encode(),'application/json')
@@ -321,7 +352,7 @@ def make_server(state, *, port=8765, root=ROOT, ui_origins=()):
 
         def do_POST(self):
             path=urlsplit(self.path).path
-            if path not in ('/api/simulation','/api/hearing/config','/api/soundcheck','/api/mixing'):
+            if path not in ('/api/simulation','/api/hearing/config','/api/soundcheck','/api/mixing','/api/setup'):
                 self.reply(405, b'No capture or hardware control endpoint'); return
             if not self.local_request(require_origin=True): return
             if not secrets.compare_digest(self.headers.get('X-SoundPilot-Token', '').encode('utf-8'), token.encode('utf-8')):
@@ -343,6 +374,7 @@ def make_server(state, *, port=8765, root=ROOT, ui_origins=()):
                     elif isinstance(body,dict) and body.get('action') in ('apply','restore','arm'):mixing.invalidate('Manual virtual mixer command')
                     result=simulation.command(body)
                 elif path=='/api/mixing':result=mixing.command(body)
+                elif path=='/api/setup':result=setup.command(body)
                 elif path=='/api/hearing/config':
                     result=state.configure_profiles(body);mixing.invalidate('Source profiles changed')
                 else:result=state.soundcheck_command(body)
@@ -356,7 +388,7 @@ def make_server(state, *, port=8765, root=ROOT, ui_origins=()):
             self.reply(405, b'Unsupported method')
 
         def do_OPTIONS(self):
-            if urlsplit(self.path).path not in ('/api/simulation','/api/hearing/config','/api/soundcheck','/api/mixing'):
+            if urlsplit(self.path).path not in ('/api/simulation','/api/hearing/config','/api/soundcheck','/api/mixing','/api/setup'):
                 self.reply(405, b'Unsupported preflight'); return
             if not self.local_request(require_origin=True): return
             headers = {h.strip().lower() for h in self.headers.get('Access-Control-Request-Headers', '').split(',') if h.strip()}
@@ -400,7 +432,7 @@ def run_worker(state, stop, producer):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description='SoundPilot v0.8 local Hearing Intelligence; no mixer writes')
+    parser = argparse.ArgumentParser(description='SoundPilot v0.9 local Hearing Intelligence; no mixer writes')
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument('--demo', action='store_true', help='Loop synthetic demo WAV; no audio hardware')
     source.add_argument('--live', action='store_true', help='Capture the explicitly selected audio input')
@@ -445,6 +477,7 @@ def main(argv=None):
         state = MeasurementState('demo_replay' if args.demo else 'live', source_profiles=diagnostic_profiles,store=store,capture_identity=identity)
     except (ValueError,OSError,sqlite3.Error) as exc:
         parser.error('Cannot open saved workspace; existing data left untouched: '+str(exc))
+    state.launch_config=dict(device=args.device,channels=args.channels,rate=args.rate)
     stop = threading.Event()
     server = make_server(state, port=args.port, ui_origins=approved_ui)
     producer = (lambda: run_demo(state, stop, blocksize=args.blocksize)) if args.demo else (
@@ -452,7 +485,7 @@ def main(argv=None):
                            rate=args.rate, blocksize=args.blocksize, profile=profile))
     worker = threading.Thread(target=run_worker, args=(state, stop, producer), daemon=True)
     worker.start()
-    print(f'SoundPilot v0.8: http://127.0.0.1:{args.port} · {state.mode} · physical mixer control disabled', flush=True)
+    print(f'SoundPilot v0.9: http://127.0.0.1:{args.port} · {state.mode} · physical mixer control disabled', flush=True)
     try:
         server.serve_forever(poll_interval=.2)
     except KeyboardInterrupt:
