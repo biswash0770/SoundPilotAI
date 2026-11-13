@@ -19,7 +19,10 @@ import time
 from urllib.parse import urlsplit, parse_qs
 
 from .capture import capture_live, list_inputs
+import numpy as np
 from .dsp import analyze
+from .features import describe
+from mixing.session import MixingSession
 from .intelligence import DiagnosticEngine, load_profiles
 from .intelligence import validate_profiles, PROFILES
 from .workspace import WorkspaceStore, SoundcheckWorkspace, compare_reports, clone
@@ -89,7 +92,7 @@ class MeasurementState:
         channels = [m.as_dict() for m in analyze(frames, rate, labels)]
         with self.analysis_lock:
             intelligence = self.intelligence.process(frames, rate, labels, now=self.clock(), meters=channels)
-            payload = dict(version='0.7.0', capture_mode=self.mode,
+            payload = dict(version='0.8.0', capture_mode=self.mode,
                        capture_identity=self.capture_identity,
                        timestamp_utc=datetime.now(timezone.utc).isoformat(),
                        sample_rate_hz=rate, frame_count=len(frames),
@@ -97,6 +100,11 @@ class MeasurementState:
                        channels=channels, diagnostics=intelligence['alerts'], intelligence=intelligence)
             self.workspace.on_frame(frames,payload,self.clock())
             payload['source_profile_revision'] = self.profile_revision
+            payload['audio_features']=describe(frames,rate)
+            if self.workspace.reference:
+                payload['audio_features']['noise_floor_estimate']=dict(method='operator_declared_quiet_reference',
+                    rms_dbfs=self.workspace.reference['rms_dbfs'],independently_verified_quiet=False,
+                    interpretation='Conditional captured-background estimate only if the operator quiet condition held; may include legitimate source/ambient energy, not hardware self-noise or SNR')
             json.dumps(payload, allow_nan=False)
             with self.lock:
                 self.sequence += 1
@@ -104,6 +112,19 @@ class MeasurementState:
                 self.latest = payload
                 self.received_at = self.clock()
                 self.status = 'running'
+
+    def mixing_input(self):
+        """Copy the existing transient ring buffer, never write PCM to disk."""
+        with self.analysis_lock:
+            e=self.intelligence
+            if self.latest is None or self.received_at is None or self.status!='running' or e.buffer is None or e.filled<len(e.buffer):
+                raise ValueError('Fresh half-second capture is required; connect a source and wait for warmup')
+            return dict(frames=np.concatenate((e.buffer[e.position:],e.buffer[:e.position])).astype(np.float64),
+                rate=e.rate,profiles=clone(e.config.get('channels',{})),received_at=self.received_at,
+                quality_ok=self.clock()-self.received_at<=2 and self.latest['intelligence']['warmup_seconds']==0,
+                measurement=clone(self.latest),identity=dict(source='backend',instance_id=self.instance_id,
+                    capture_identity=self.capture_identity,mode=self.mode,rate=e.rate,
+                    labels=[c['label'] for c in self.latest['channels']],profile_config=e.config))
 
     def on_event(self, message):
         with self.lock:
@@ -184,7 +205,7 @@ class MeasurementState:
         with self.lock:
             age = None if self.received_at is None else max(0, self.clock()-self.received_at)
             stale = age is None or age > 2 or self.status != 'running'
-            return dict(version='0.7.0', source=self.mode, status=self.status,
+            return dict(version='0.8.0', source=self.mode, status=self.status,
                         sequence=self.sequence, stale=stale,
                         age_ms=None if age is None else round(age*1000),
                         event=self.event, dropped_blocks=self.dropped_blocks,
@@ -202,6 +223,7 @@ def make_server(state, *, port=8765, root=ROOT, ui_origins=()):
     root = Path(root)
     approved_ui_origins = {ui_origin(value) for value in ui_origins}
     simulation = SimulationSession()
+    mixing = MixingSession(simulation,state.mixing_input,clock=state.clock)
     token = secrets.token_urlsafe(32)
     static = {'/': ('app.html', 'text/html; charset=utf-8'),
               '/app.html': ('app.html', 'text/html; charset=utf-8'),
@@ -211,6 +233,7 @@ def make_server(state, *, port=8765, root=ROOT, ui_origins=()):
               '/connection.js': ('connection.js', 'text/javascript; charset=utf-8'),
               '/original-tools.html': ('original-tools.html', 'text/html; charset=utf-8'),
               '/diagnostic-view.js': ('diagnostic-view.js', 'text/javascript; charset=utf-8'),
+              '/mixing-view.js': ('mixing-view.js', 'text/javascript; charset=utf-8'),
               '/soundcheck.js': ('soundcheck.js', 'text/javascript; charset=utf-8'),
               '/hearing-view.js': ('hearing-view.js', 'text/javascript; charset=utf-8'),
               '/hearing-dashboard.html': ('hearing-dashboard.html', 'text/html; charset=utf-8'),
@@ -264,6 +287,10 @@ def make_server(state, *, port=8765, root=ROOT, ui_origins=()):
         def do_GET(self):
             if not self.local_request(): return
             path = urlsplit(self.path).path
+            if path=='/api/mixing':
+                try:self.reply(200,json.dumps(mixing.read(),allow_nan=False).encode(),'application/json')
+                except (ValueError,ConnectionError) as exc:self.reply(503,json.dumps({'error':str(exc)}).encode(),'application/json')
+                return
             if path in ('/api/hearing/config','/api/soundcheck'):
                 try:
                     if path=='/api/hearing/config':result=state.profile_state()
@@ -294,7 +321,7 @@ def make_server(state, *, port=8765, root=ROOT, ui_origins=()):
 
         def do_POST(self):
             path=urlsplit(self.path).path
-            if path not in ('/api/simulation','/api/hearing/config','/api/soundcheck'):
+            if path not in ('/api/simulation','/api/hearing/config','/api/soundcheck','/api/mixing'):
                 self.reply(405, b'No capture or hardware control endpoint'); return
             if not self.local_request(require_origin=True): return
             if not secrets.compare_digest(self.headers.get('X-SoundPilot-Token', '').encode('utf-8'), token.encode('utf-8')):
@@ -311,9 +338,16 @@ def make_server(state, *, port=8765, root=ROOT, ui_origins=()):
                 data = self.rfile.read(size)
                 if len(data) != size: raise ValueError('Incomplete command')
                 body = json.loads(data)
-                result = simulation.command(body) if path=='/api/simulation' else state.configure_profiles(body) if path=='/api/hearing/config' else state.soundcheck_command(body)
+                if path=='/api/simulation':
+                    if isinstance(body,dict) and body.get('action')=='stop':mixing.stop('Global Stop simulation')
+                    elif isinstance(body,dict) and body.get('action') in ('apply','restore','arm'):mixing.invalidate('Manual virtual mixer command')
+                    result=simulation.command(body)
+                elif path=='/api/mixing':result=mixing.command(body)
+                elif path=='/api/hearing/config':
+                    result=state.configure_profiles(body);mixing.invalidate('Source profiles changed')
+                else:result=state.soundcheck_command(body)
                 self.reply(200, json.dumps(result, allow_nan=False).encode(), 'application/json')
-            except (ValueError, TypeError, UnicodeError, TimeoutError) as exc:
+            except (ValueError, TypeError, UnicodeError, TimeoutError, ConnectionError) as exc:
                 self.reply(400, json.dumps({'error': str(exc)}).encode(), 'application/json')
             except (sqlite3.Error,OSError):
                 self.reply(503,b'Workspace storage unavailable; retry after checking storage')
@@ -322,7 +356,7 @@ def make_server(state, *, port=8765, root=ROOT, ui_origins=()):
             self.reply(405, b'Unsupported method')
 
         def do_OPTIONS(self):
-            if urlsplit(self.path).path not in ('/api/simulation','/api/hearing/config','/api/soundcheck'):
+            if urlsplit(self.path).path not in ('/api/simulation','/api/hearing/config','/api/soundcheck','/api/mixing'):
                 self.reply(405, b'Unsupported preflight'); return
             if not self.local_request(require_origin=True): return
             headers = {h.strip().lower() for h in self.headers.get('Access-Control-Request-Headers', '').split(',') if h.strip()}
@@ -366,7 +400,7 @@ def run_worker(state, stop, producer):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description='SoundPilot v0.7 local Hearing Intelligence; no mixer writes')
+    parser = argparse.ArgumentParser(description='SoundPilot v0.8 local Hearing Intelligence; no mixer writes')
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument('--demo', action='store_true', help='Loop synthetic demo WAV; no audio hardware')
     source.add_argument('--live', action='store_true', help='Capture the explicitly selected audio input')
@@ -418,7 +452,7 @@ def main(argv=None):
                            rate=args.rate, blocksize=args.blocksize, profile=profile))
     worker = threading.Thread(target=run_worker, args=(state, stop, producer), daemon=True)
     worker.start()
-    print(f'SoundPilot v0.7: http://127.0.0.1:{args.port} · {state.mode} · physical mixer control disabled', flush=True)
+    print(f'SoundPilot v0.8: http://127.0.0.1:{args.port} · {state.mode} · physical mixer control disabled', flush=True)
     try:
         server.serve_forever(poll_interval=.2)
     except KeyboardInterrupt:
