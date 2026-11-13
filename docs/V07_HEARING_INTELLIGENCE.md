@@ -37,7 +37,7 @@ The example contains:
 }
 ```
 
-`context` is preserved for future genre-aware reasoning and musician preferences; it does not currently generate a mix, change source identity, or control any equipment. Configuration is selected at service startup. There is deliberately no new HTTP mutation endpoint for profiles or diagnostic-driven adjustments.
+`context` is preserved for future genre-aware reasoning and musician preferences; it does not currently generate a mix, change source identity, or control any equipment. Profiles can now be assigned and saved in Live Hearing using the local revision-checked `/api/hearing/config` endpoint. A CLI file remains an optional run override. These profile updates cannot adjust a mixer. See [the guided soundcheck workflow](SOUNDCHECK_WORKFLOW.md) for local storage, references, saved reports, musician feedback, and comparison.
 
 ## Evidence and confidence contract
 
@@ -99,7 +99,7 @@ Add `--source-profiles` to offline analysis when using `--intelligence`. Legacy 
 
 ## Validation and remaining work
 
-Current results: **119 Python tests and 30 JavaScript checks passed**, including the preserved v0.6 suite. A service CLI smoke check verified v0.7 JSON, all frontend script resources, unique UI IDs, Live Server CORS, diagnostic report contents, and clean shutdown. Chromium launch was attempted but blocked by the environment's process-singleton socket restriction; DOM tests do not establish browser rendering or physical capture behavior.
+Current results: **138 Python tests and 38 JavaScript checks passed**, including the preserved v0.6 suite. A service CLI smoke check verified v0.7 JSON, all frontend script resources, unique UI IDs, Live Server CORS, diagnostic report contents, and clean shutdown. Chromium launch was attempted but blocked by the environment's process-singleton socket restriction; DOM tests do not establish browser rendering or physical capture behavior.
 
 Analog clipping below digital full scale, quiet noise below the activity gate, and short or steady feedback may be missed. False-positive and false-negative rates have not been evaluated on a labeled real-world dataset.
 
@@ -107,7 +107,7 @@ Run `python -m pytest -q` and `node --test tests/*.test.cjs`. Tests cover known 
 
 A local non-guaranteed spot benchmark of 32 synthetic channels at 48 kHz/4096-frame blocks measured roughly 4 ms median and 55 ms worst analysis call over 30 iterations, with a 3.1 MB ring buffer. This includes engine measurements in this environment only, not device latency, callback deadlines, Windows performance, or end-to-end real-time certification.
 
-No live SQ-5, measured venue dataset, physical feedback loop, real-instrument identification, calibrated SPL, or listening satisfaction has been validated. Full Chromium rendering is still subject to this environment's launch restrictions. The next stage is labeled real recordings, controlled non-service capture tests, quiet-reference comparisons, false-positive evaluation per source/genre, and human listening comparisons. Hardware control stays disabled throughout this milestone.
+No live SQ-5, measured venue dataset, physical feedback loop, real-instrument identification, calibrated SPL, or listening satisfaction has been validated. Full Chromium rendering is still subject to this environment's launch restrictions. Quiet-reference collection and report comparisons are now implemented as described in the soundcheck guide. The next validation stage is labeled real recordings, controlled non-service capture tests, false-positive evaluation per source/genre, and human listening comparisons. Hardware control stays disabled throughout this milestone.
 
 ## Implementation references
 
