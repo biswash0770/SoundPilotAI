@@ -1,6 +1,6 @@
 # VS Code automatic updates (opt-in)
 
-This project includes a **safe update check on folder open** task. It checks the GitHub upstream of `main` only; development branches require an explicit reviewed manual pull. It it does not switch branches, merge pull requests, deploy the app, or start the audio backend.
+This project includes a **safe update check on folder open** task. It checks the GitHub upstream of `main` only; development branches require an explicit reviewed manual pull. It does not switch branches, merge pull requests, deploy the app, or start the audio backend.
 
 ## Enable once
 1. Open the **soundpilot-mvp** folder itself in VS Code (**File > Open Folder**), not the containing `soundpilot-v0.5` folder.
@@ -24,3 +24,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\update-local.p
 ```
 
 **Do not run this updater while doing a live event.** Never enable unattended hardware control through this feature.
+
+
+## v0.9.1 desktop workflow
+
+The process guard includes `desktop.py` as well as backend/CLI launchers. Stop the desktop controller and backend before updating. The desktop **Check updates** control is read-only and never invokes this updater, changes branches, installs packages or restarts SoundPilot. Offline/no-Git status is explained. Your main-only automatic task and explicit development-branch review remain in place.

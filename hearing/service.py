@@ -97,7 +97,7 @@ class MeasurementState:
         channels = [m.as_dict() for m in analyze(frames, rate, labels)]
         with self.analysis_lock:
             intelligence = self.intelligence.process(frames, rate, labels, now=self.clock(), meters=channels)
-            payload = dict(version='0.9.0', capture_mode=self.mode,
+            payload = dict(version='0.9.1', capture_mode=self.mode,
                        capture_identity=self.capture_identity,
                        timestamp_utc=datetime.now(timezone.utc).isoformat(),
                        sample_rate_hz=rate, frame_count=len(frames),
@@ -214,7 +214,7 @@ class MeasurementState:
         with self.lock:
             age = None if self.received_at is None else max(0, self.clock()-self.received_at)
             stale = age is None or age > 2 or self.status != 'running'
-            return dict(version='0.9.0', source=self.mode, status=self.status,
+            return dict(version='0.9.1', source=self.mode, status=self.status,
                         sequence=self.sequence, stale=stale,
                         age_ms=None if age is None else round(age*1000),
                         event=self.event, dropped_blocks=self.dropped_blocks,
@@ -244,6 +244,7 @@ def make_server(state, *, port=8765, root=ROOT, ui_origins=()):
               '/connection.js': ('connection.js', 'text/javascript; charset=utf-8'),
               '/original-tools.html': ('original-tools.html', 'text/html; charset=utf-8'),
               '/diagnostic-view.js': ('diagnostic-view.js', 'text/javascript; charset=utf-8'),
+              '/lifecycle-view.js': ('lifecycle-view.js','text/javascript; charset=utf-8'),
               '/setup-view.js': ('setup-view.js', 'text/javascript; charset=utf-8'),
               '/equipment/setup-templates.json': ('equipment/setup-templates.json', 'application/json'),
               '/mixing-view.js': ('mixing-view.js', 'text/javascript; charset=utf-8'),
@@ -300,14 +301,20 @@ def make_server(state, *, port=8765, root=ROOT, ui_origins=()):
         def do_GET(self):
             if not self.local_request(): return
             path = urlsplit(self.path).path
+            if path=='/api/lifecycle':
+                self.reply(200,json.dumps(dict(schema='soundpilot.lifecycle.v1',instance_id=state.instance_id,csrf_token=token,stopping=getattr(self.server,'stopping',False),hardware_writes_enabled=False)).encode(),'application/json');return
             if path=='/api/health':
-                health=dict(service='soundpilot-local',version='0.9.0',code_id=runtime_code_id,
+                health=dict(service='soundpilot-local',version='0.9.1',code_id=runtime_code_id,
                     workspace_id=workspace_id(getattr(state.store,'directory',None) or default_directory()),mode=state.mode,
-                    instance_id=state.instance_id,pid=os.getpid(),capture_config=getattr(state,'launch_config',{}),capture_status=state.snapshot()['status'],hardware_writes_enabled=False,safe_to_update=False)
+                    instance_id=state.instance_id,pid=os.getpid(),capture_config=getattr(state,'launch_config',{}),capture_status=state.snapshot()['status'],hardware_writes_enabled=False,safe_to_update=False,lifecycle='stopping' if getattr(self.server,'stopping',False) else 'running')
                 self.reply(200,json.dumps(health).encode(),'application/json');return
-            if path in ('/api/setup','/api/setup/patch-guide'):
+            if path in ('/api/setup','/api/setup/patch-guide','/api/setup/church-config'):
                 try:
                     if path=='/api/setup':result=setup.read()
+                    elif path=='/api/setup/church-config':
+                        q=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
+                        if set(q)!={'id'} or len(q['id'])!=1 or len(q['id'][0])!=32:raise ValueError('Invalid saved church configuration ID')
+                        result=dict(schema='soundpilot.church-config-export.v1',setup=setup.db.config(q['id'][0]),hardware_writes_enabled=False)
                     else:
                         q=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
                         if set(q)!={'device_id','connector','input_kind','di'} or any(len(v)!=1 for v in q.values()) or q['di'][0]not in ('true','false'):raise ValueError('Invalid patch guide query')
@@ -352,9 +359,11 @@ def make_server(state, *, port=8765, root=ROOT, ui_origins=()):
 
         def do_POST(self):
             path=urlsplit(self.path).path
-            if path not in ('/api/simulation','/api/hearing/config','/api/soundcheck','/api/mixing','/api/setup'):
+            if path not in ('/api/simulation','/api/hearing/config','/api/soundcheck','/api/mixing','/api/setup','/api/lifecycle'):
                 self.reply(405, b'No capture or hardware control endpoint'); return
             if not self.local_request(require_origin=True): return
+            if getattr(self.server,'stopping',False) and path!='/api/lifecycle':
+                self.reply(409,b'Engine is stopping; no more changes accepted');return
             if not secrets.compare_digest(self.headers.get('X-SoundPilot-Token', '').encode('utf-8'), token.encode('utf-8')):
                 self.reply(403, b'Invalid local session token'); return
             if self.headers.get('Content-Type', '').split(';')[0].strip() != 'application/json':
@@ -373,12 +382,18 @@ def make_server(state, *, port=8765, root=ROOT, ui_origins=()):
                     if isinstance(body,dict) and body.get('action')=='stop':mixing.stop('Global Stop simulation')
                     elif isinstance(body,dict) and body.get('action') in ('apply','restore','arm'):mixing.invalidate('Manual virtual mixer command')
                     result=simulation.command(body)
+                elif path=='/api/lifecycle':
+                    if not isinstance(body,dict) or set(body)!={'action','expected_instance','confirm'} or body['action']!='shutdown' or body['confirm']is not True or body['expected_instance']!=state.instance_id:raise ValueError('Explicit shutdown confirmation and matching backend instance required')
+                    mixing.stop('Operator shutdown');state.gain_capture.interrupt('Operator shutdown');state.finish('stopping','Operator requested local engine shutdown')
+                    self.server.stopping=True
+                    result=dict(stopping=True,instance_id=state.instance_id,hardware_writes_enabled=False)
                 elif path=='/api/mixing':result=mixing.command(body)
                 elif path=='/api/setup':result=setup.command(body)
                 elif path=='/api/hearing/config':
                     result=state.configure_profiles(body);mixing.invalidate('Source profiles changed')
                 else:result=state.soundcheck_command(body)
                 self.reply(200, json.dumps(result, allow_nan=False).encode(), 'application/json')
+                if path=='/api/lifecycle':threading.Thread(target=self.server.shutdown,daemon=True).start()
             except (ValueError, TypeError, UnicodeError, TimeoutError, ConnectionError) as exc:
                 self.reply(400, json.dumps({'error': str(exc)}).encode(), 'application/json')
             except (sqlite3.Error,OSError):
@@ -388,7 +403,7 @@ def make_server(state, *, port=8765, root=ROOT, ui_origins=()):
             self.reply(405, b'Unsupported method')
 
         def do_OPTIONS(self):
-            if urlsplit(self.path).path not in ('/api/simulation','/api/hearing/config','/api/soundcheck','/api/mixing','/api/setup'):
+            if urlsplit(self.path).path not in ('/api/simulation','/api/hearing/config','/api/soundcheck','/api/mixing','/api/setup','/api/lifecycle'):
                 self.reply(405, b'Unsupported preflight'); return
             if not self.local_request(require_origin=True): return
             headers = {h.strip().lower() for h in self.headers.get('Access-Control-Request-Headers', '').split(',') if h.strip()}
@@ -432,7 +447,7 @@ def run_worker(state, stop, producer):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description='SoundPilot v0.9 local Hearing Intelligence; no mixer writes')
+    parser = argparse.ArgumentParser(description='SoundPilot v0.9.1 local Hearing Intelligence; no mixer writes')
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument('--demo', action='store_true', help='Loop synthetic demo WAV; no audio hardware')
     source.add_argument('--live', action='store_true', help='Capture the explicitly selected audio input')
@@ -485,7 +500,7 @@ def main(argv=None):
                            rate=args.rate, blocksize=args.blocksize, profile=profile))
     worker = threading.Thread(target=run_worker, args=(state, stop, producer), daemon=True)
     worker.start()
-    print(f'SoundPilot v0.9: http://127.0.0.1:{args.port} · {state.mode} · physical mixer control disabled', flush=True)
+    print(f'SoundPilot v0.9.1: http://127.0.0.1:{args.port} · {state.mode} · physical mixer control disabled', flush=True)
     try:
         server.serve_forever(poll_interval=.2)
     except KeyboardInterrupt:

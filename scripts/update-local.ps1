@@ -28,7 +28,7 @@ try {
     # fails, ErrorAction Stop exits without fetching or changing source files.
     $soundPilotProcesses = @(Get-CimInstance Win32_Process -ErrorAction Stop | Where-Object {
         $_.Name -match '^(python|pythonw|py)(\.exe)?$' -and
-        $_.CommandLine -match '(?i)(-m\s+hearing\.service|launcher\.py)'
+        $_.CommandLine -match '(?i)(-m\s+hearing\.service|launcher\.py|desktop\.py)'
     })
     if ($soundPilotProcesses.Count -gt 0) {
         Write-Host "SoundPilot: A backend/launcher is running (possibly on a custom port). Stop it before updating." -ForegroundColor Yellow
