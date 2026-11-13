@@ -58,3 +58,10 @@ Genre-aware mixing, musician preferences, team preferences and venue Sound DNA r
 Build an authenticated, scoped conversational integration only after read-only fixtures and local permission enforcement are proven. No remote tunnel or account link is enabled automatically. Commercial distribution additionally needs Windows installer/driver lifecycle tests, signed/pinned approved releases, safe update/rollback, backups/recovery, privacy/retention, accessibility, support and representative venue pilots. Never update during a soundcheck/live service or automatically install unmerged development branches.
 
 Current PRs are reviewable development work. No milestone authorizes automatic merge, deployment or physical mixer control.
+
+
+## v0.9.1 reliability and volunteer setup
+
+This milestone adds bounded verified local startup/reuse, serialized launches, authenticated graceful shutdown, a native desktop controller, optional versioned shortcuts and isolated installer self-checks. Named church plans preserve previous setup before a confirmed load and invalidate historical gain/qualification evidence. Volunteer next-action/channel status and typed PA fields make the existing seven-stage flow clearer without inventing physical settings.
+
+These improvements support the complete autonomous digital sound engineer goal above. They do not replace it with a suggestion-only product or authorize physical mixer writes. Native Windows acceptance, calibrated acoustic validation, manufacturer-backed PA profiles and signed installer/update distribution remain gates; see [v0.9.1 evidence and limitations](V091_LAUNCHER_FIX.md).

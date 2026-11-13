@@ -1,3 +1,13 @@
+# SoundPilot AI v0.9.1 — Windows launcher and Smart Setup
+
+v0.9.1 adds a native desktop controller, verified backend reuse, clearer startup diagnostics, authenticated safe shutdown, a temporary demo self-check, and optional versioned Windows desktop shortcuts. Smart Setup adds volunteer progress/channel guidance, typed PA details and immutable named church plans with backup-before-load. The original autonomous digital engineering roadmap and all physical-write prohibitions remain intact.
+
+**Run without VS Code:** obtain this branch in a separate folder, stop the older backend once, then double-click `Install-SoundPilot.cmd`. Open **SoundPilot AI 0.9.1 - Safe Demo** or `Start-SoundPilot-Test.cmd`. The safe demo keeps port 8769 and the existing `SoundPilot-v09-test` state directory. Installation needs Python; installed startup works offline. Use the default browser. No signed standalone executable is claimed.
+
+Read [installation, root-cause evidence, data safety, testing and limitations](docs/V091_LAUNCHER_FIX.md). **Validation: 245 Python tests passed, 3 native Windows tests skipped; 57 JavaScript tests passed.** Backend lifecycle was exercised on Linux; Windows launcher/GUI/shortcut behavior still requires native acceptance testing. Nothing was merged or deployed. Existing Python, Live Server and main-only VS Code updates remain available.
+
+---
+
 # SoundPilot AI v0.9 — Hybrid smart setup
 
 v0.9 adds a local setup engine and dashboard workflows for scoped equipment/patch assignments, PA compatibility review, three-second gain evidence, saved seven-stage soundcheck progress, and team handoff. The full autonomous digital sound engineer vision is preserved; physical mixer writes remain disabled. Existing hearing, virtual mixing, Sound DNA and stored data are retained.

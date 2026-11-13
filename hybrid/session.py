@@ -4,6 +4,7 @@ import json
 import threading
 import uuid
 from hearing.workspace import clone,utc
+from .volunteer import summary
 from .equipment import validate_device,patch_advice,pa_compatibility,gain_assessment,text,SOURCES
 
 STAGES=('System readiness','Input gain staging','Individual instrument soundcheck','Digital mixing','PA and monitor verification','Final band soundcheck','Save and hand over')
@@ -17,6 +18,7 @@ class SetupStore:
         self.store=store;self.default=defaults()
         with store.lock,store.conn:
             store.conn.execute('CREATE TABLE IF NOT EXISTS hybrid_events (seq INTEGER PRIMARY KEY, previous TEXT NOT NULL, payload TEXT NOT NULL, hash TEXT NOT NULL)')
+            store.conn.execute('CREATE TABLE IF NOT EXISTS hybrid_church_configs (id TEXT PRIMARY KEY, name TEXT NOT NULL, created TEXT NOT NULL, payload TEXT NOT NULL, hash TEXT NOT NULL)')
             store.conn.execute('CREATE TABLE IF NOT EXISTS hybrid_handoffs (id TEXT PRIMARY KEY, report TEXT NOT NULL)')
         self.verify()
     def load(self):
@@ -40,6 +42,12 @@ class SetupStore:
                 if seq!=i or prior!=previous or hashlib.sha256((prior+payload).encode()).hexdigest()!=key:raise ValueError('Setup audit integrity failed; existing data preserved')
                 previous=key
             state=self.load()
+            configs={key:(json.loads(value),hashed) for key,value,hashed in self.store.conn.execute('SELECT id,payload,hash FROM hybrid_church_configs')}
+            audited_configs={}
+            for row in rows:
+                event=json.loads(row[2])
+                if event.get('config_id'):audited_configs[event['config_id']]=event['config_hash']
+            if set(configs)!=set(audited_configs) or any(digest(value)!=hashed or hashed!=audited_configs[key] for key,(value,hashed) in configs.items()):raise ValueError('Saved church configuration integrity failed; data preserved')
             reports={key:json.loads(value) for key,value in self.store.conn.execute('SELECT id,report FROM hybrid_handoffs')}
             audited_reports={}
             for row in rows:
@@ -48,7 +56,7 @@ class SetupStore:
             if set(reports)!=set(audited_reports) or any(digest(value)!=audited_reports[key] for key,value in reports.items()):raise ValueError('Handoff report integrity failed; data preserved')
             if state['revision']!=len(rows) or (rows and json.loads(rows[-1][2])['state_hash']!=digest(state)):raise ValueError('Setup state/audit mismatch; data preserved')
         return previous
-    def save(self,state,expected,action,report=None):
+    def save(self,state,expected,action,report=None,config_record=None):
         with self.store.lock,self.store.conn:
             previous=self.verify();current=self.load()
             if type(expected)is not int or current['revision']!=expected:raise ValueError('Setup changed; refresh before saving')
@@ -56,13 +64,25 @@ class SetupStore:
             state=clone(state);state['revision']=expected+1
             encoded=canonical(state)
             if len(encoded)>250000:raise ValueError('Setup workspace exceeds 250 KB; preserve/export it before continuing')
-            payload=canonical(dict(action=action,at_utc=utc(),state_hash=digest(state),session_id=state['session_id'],report_id=report['id'] if report else None,report_hash=digest(report) if report else None))
+            payload=canonical(dict(action=action,at_utc=utc(),state_hash=digest(state),session_id=state['session_id'],report_id=report['id'] if report else None,report_hash=digest(report) if report else None,config_id=config_record['id'] if config_record else None,config_hash=digest(config_record['setup']) if config_record else None))
             key=hashlib.sha256((previous+payload).encode()).hexdigest()
+            if config_record:
+                count=self.store.conn.execute('SELECT count(*) FROM hybrid_church_configs').fetchone()[0]
+                if count>=100:raise ValueError('Church configuration history limit reached; export before reviewed archive work')
+                self.store.conn.execute('INSERT INTO hybrid_church_configs(id,name,created,payload,hash) VALUES(?,?,?,?,?)',(config_record['id'],config_record['name'],config_record['created'],canonical(config_record['setup']),digest(config_record['setup'])))
             if report:
                 self.store.conn.execute('INSERT INTO hybrid_handoffs(id,report) VALUES(?,?)',(report['id'],canonical(report)))
             self.store.conn.execute("INSERT INTO settings(key,value) VALUES('hybrid_setup',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",(encoded,))
             self.store.conn.execute('INSERT INTO hybrid_events(seq,previous,payload,hash) VALUES(?,?,?,?)',(state['revision'],previous,payload,key))
         return state
+    def configs(self):
+        with self.store.lock:rows=self.store.conn.execute('SELECT id,name,created FROM hybrid_church_configs ORDER BY rowid DESC LIMIT 20').fetchall()
+        return [dict(id=r[0],name=r[1],created=r[2]) for r in rows]
+    def config(self,key):
+        self.verify()
+        with self.store.lock:row=self.store.conn.execute('SELECT payload FROM hybrid_church_configs WHERE id=?',(key,)).fetchone()
+        if not row:raise ValueError('Saved church configuration not found')
+        return json.loads(row[0])
     def reports(self):
         with self.store.lock:rows=self.store.conn.execute('SELECT id,report FROM hybrid_handoffs ORDER BY rowid DESC LIMIT 20').fetchall()
         return [json.loads(row[1]) for row in rows]
@@ -78,7 +98,7 @@ class SetupSession:
             self.db.verify();s=self.db.load()
             return dict(**s,instance_id=self.state.instance_id,stages=list(STAGES),hardware_writes_enabled=False,
                 needs_reverification=self.qualified_revision!=self.topology(s),reports=self.db.reports(),audit=self.db.audit(),
-                capture=self.state.snapshot(),gain_capture=self.state.gain_capture.snapshot(),virtual_status=self.mixing.read()['status'])
+                church_configs=self.db.configs(),volunteer=summary(s,self.state.snapshot(),self.qualified_revision==self.topology(s)),capture=self.state.snapshot(),gain_capture=self.state.gain_capture.snapshot(),virtual_status=self.mixing.read()['status'])
     @staticmethod
     def topology(s):return digest(dict(session_id=s['session_id'],devices=s['devices'],patches=s['patches'],patch_history=s['patch_history'],pa_review=s['pa_review']))
     def fresh(self):
@@ -88,15 +108,15 @@ class SetupSession:
     def command(self,b):
         fields={'device':{'device'},'patch':{'patch'},'replace_patch':{'patch','previous_capture_channel','confirmed'},'pa':{'speaker_id','amplifier_id','parallel_count'},
             'qualify':{'operator_confirmed'},'gain':{'capture_channel','performance_confirmed'},'start_gain_capture':{'capture_channel','performance_confirmed'},'save_gain_capture':{'capture_id'},
-            'review':{'outcome','note'},'advance':set(),'handoff':{'operator','note'},'new_soundcheck':{'confirmed'}}
+            'save_church_config':{'name'},'load_church_config':{'config_id','confirmed'},'pa_system':{'subwoofer_id','processor_id','manufacturer_preset','alignment_notes'},'review':{'outcome','note'},'advance':set(),'handoff':{'operator','note'},'new_soundcheck':{'confirmed'}}
         common={'action','expected_revision','expected_instance'}
         if not isinstance(b,dict) or not isinstance(b.get('action'),str) or b['action']not in fields or set(b)!=fields[b['action']]|common:raise ValueError('Invalid setup command fields')
         with self.lock:
             s=self.db.load();expected=b['expected_revision'];action=b['action']
             if type(expected)is not int or expected!=s['revision']:raise ValueError('Setup changed; refresh before saving')
             if b['expected_instance']!=self.state.instance_id:raise ValueError('Backend restarted; refresh setup and requalify')
-            if s['handoff_id'] and action!='new_soundcheck':raise ValueError('Soundcheck handed over; start a new soundcheck to edit retained setup')
-            devices={d['id']:d for d in s['devices']};report=None;qualification=None
+            if s['handoff_id'] and action not in ('new_soundcheck','save_church_config','load_church_config'):raise ValueError('Soundcheck handed over; start a new soundcheck to edit retained setup')
+            devices={d['id']:d for d in s['devices']};report=None;qualification=None;config_record=None
             if action=='device':
                 d=clone(validate_device(b['device']))
                 if d['id'] in devices:raise ValueError('Equipment ID already saved; use a new ID to preserve the existing profile')
@@ -131,6 +151,20 @@ class SetupSession:
                 speaker=devices.get(b['speaker_id']);amp=devices.get(b['amplifier_id']) if b['amplifier_id'] else None
                 if not speaker or (b['amplifier_id'] and not amp):raise ValueError('Select saved PA equipment')
                 s['pa_review']=dict(speaker_id=b['speaker_id'],amplifier_id=b['amplifier_id'],parallel_count=b['parallel_count'],result=pa_compatibility(speaker,amp,b['parallel_count']))
+            elif action=='save_church_config':
+                config_record=dict(id=uuid.uuid4().hex,name=text(b['name'],'church configuration name',120),created=utc(),setup=clone(s))
+            elif action=='load_church_config':
+                if b['confirmed']is not True:raise ValueError('Confirm loading this plan; current progress will be backed up and qualification reset')
+                if self.state.workspace.active:raise ValueError('Finish or cancel the active measurement soundcheck before loading another church plan')
+                target=self.db.config(b['config_id'])
+                config_record=dict(id=uuid.uuid4().hex,name='Before church plan load '+utc(),created=utc(),setup=clone(s))
+                s=dict(defaults(),revision=s['revision'],devices=target['devices'],patches=target['patches'],patch_history=target['patch_history'],pa_review=target['pa_review'])
+                self.mixing.stop('Church plan loaded; requalification required');self.state.gain_capture.interrupt('Church plan changed');self.qualified_revision=None
+            elif action=='pa_system':
+                if not s['pa_review']:raise ValueError('Assess a main speaker/amplifier combination first')
+                for field,category in (('subwoofer_id','subwoofer'),('processor_id','speaker_processor')):
+                    if b[field] and (b[field] not in devices or devices[b[field]]['category']!=category):raise ValueError('Choose the correct saved '+category+' profile')
+                s['pa_review']['system']=dict(subwoofer_id=b['subwoofer_id'],processor_id=b['processor_id'],manufacturer_preset=text(b['manufacturer_preset'],'manufacturer preset reference',1000,empty=True),alignment_notes=text(b['alignment_notes'],'alignment/measurement notes',2000,empty=True),verification='operator_notes_not_system_approval')
             elif action=='qualify':
                 if b['operator_confirmed']is not True:raise ValueError('Review current equipment, patch, backend source and safe physical state with the operator')
                 self.fresh();qualification=self.topology(s)
@@ -185,7 +219,7 @@ class SetupSession:
             else:
                 if b['confirmed']is not True or not s['handoff_id']:raise ValueError('New soundcheck requires explicit confirmation after handoff')
                 s=dict(defaults(),revision=s['revision'],devices=s['devices'],patches=s['patches'],patch_history=s['patch_history'],pa_review=s['pa_review']);self.qualified_revision=None
-            try:saved=self.db.save(s,expected,action,report)
+            try:saved=self.db.save(s,expected,action,report,config_record)
             except Exception:
                 if action=='start_gain_capture':self.state.gain_capture.interrupt('Gain capture start could not be persisted; retry after storage recovery')
                 raise

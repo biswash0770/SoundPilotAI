@@ -1,19 +1,15 @@
 @echo off
 setlocal
 pushd "%~dp0"
-if exist ".venv\Scripts\python.exe" (
-  ".venv\Scripts\python.exe" launcher.py --demo %*
+if exist ".venv\Scripts\pythonw.exe" (
+  start "SoundPilot AI" ".venv\Scripts\pythonw.exe" desktop.py --demo %*
+) else if exist ".venv\Scripts\python.exe" (
+  ".venv\Scripts\python.exe" desktop.py --demo %*
 ) else (
-  where py >nul 2>nul
-  if errorlevel 1 (
-    python launcher.py --demo %*
-  ) else (
-    py -3 launcher.py --demo %*
-  )
-)
-if errorlevel 1 (
-  echo.
-  echo SoundPilot could not start. Read the error above. For first-time setup run Install-SoundPilot.cmd.
+  echo SoundPilot is not installed in this folder yet.
+  echo Run Install-SoundPilot.cmd once, then open this launcher again.
   pause
+  popd
+  exit /b 1
 )
 popd

@@ -204,7 +204,7 @@ def test_live_api_exposes_evidence_without_hardware_actions(recordings):
     thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
     try:
         with urlopen(f'http://127.0.0.1:{server.server_port}/api/state') as response:r=json.load(response)
-        assert r['version']=='0.9.0' and not r['stale']
+        assert r['version']=='0.9.1' and not r['stale']
         assert r['mixer_control']=='disabled' and r['measurement']['intelligence']['engine_version']=='0.7.0'
         assert any(a['code']=='HUM_PATTERN' and a['evidence'] for a in r['measurement']['diagnostics'])
         with urlopen(f'http://127.0.0.1:{server.server_port}/diagnostic-view.js') as response:assert response.status==200
