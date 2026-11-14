@@ -159,3 +159,62 @@ def test_actual_copied_distribution_passes_backend_selfcheck(tmp_path):
     assert result.returncode==0,result.stdout+'\n'+result.stderr
     report=json.loads(result.stdout)
     assert report['passed'] and report['temporary_cleanup_verified'] and report['log_released'] and report['pid_verified']
+
+
+def test_transient_log_sharing_after_exit_is_retried_with_a_bound(tmp_path,monkeypatch):
+    log=tmp_path/'backend.log';log.write_text('shutdown complete')
+    original=Path.rename;calls=[]
+    def rename(path,target):
+        calls.append(path)
+        if len(calls)<3:raise PermissionError(32,'Transient indexer/AV handle')
+        return original(path,target)
+    monkeypatch.setattr(Path,'rename',rename)
+    released=selfcheck.release_log(log,timeout=1)
+    assert len(calls)==3 and released.read_text()=='shutdown complete' and not log.exists()
+
+
+def test_installer_failure_never_skips_selfcheck_or_creates_success_shortcuts(tmp_path,monkeypatch,capsys):
+    import install_windows
+    import install_guard
+    source=Path(__file__).resolve().parents[1];destination=tmp_path/'permanent app'
+    prepare_installation(source,destination)
+    python=destination/'.venv'/'Scripts'/'python.exe';python.parent.mkdir(parents=True);python.touch()
+    database=destination/'workspace.sqlite3';database.write_bytes(b'untouched runtime data')
+    monkeypatch.setattr(install_windows,'require_windows',lambda:None)
+    monkeypatch.setattr(install_guard,'check_installation',lambda *_:None)
+    monkeypatch.setenv('LOCALAPPDATA',str(tmp_path/'Local AppData'))
+    calls=[]
+    def command(args,**kwargs):
+        calls.append(args)
+        failed='selfcheck.py' in args
+        if failed:kwargs['stdout'].write('Original child self-check failure retained\n');kwargs['stdout'].flush()
+        return SimpleNamespace(returncode=1 if failed else 0)
+    monkeypatch.setattr(install_windows.subprocess,'run',command)
+    with pytest.raises(RuntimeError,match='Installation check failed'):install_windows.install(destination)
+    assert any('selfcheck.py' in c for c in calls) and not any('install_desktop_shortcuts.py' in c for c in calls)
+    assert database.read_bytes()==b'untouched runtime data'
+    assert 'Engine self-check passed' not in capsys.readouterr().out
+    log=tmp_path/'Local AppData'/'SoundPilot'/'logs'/('install-'+VERSION+'.log')
+    assert 'Original child self-check failure retained' in log.read_text()
+
+
+def test_chrome_is_started_with_explicit_executable_and_url_without_a_shell(tmp_path,monkeypatch):
+    chrome=tmp_path/'Google'/'Chrome'/'Application'/'chrome.exe';chrome.parent.mkdir(parents=True);chrome.touch()
+    monkeypatch.setenv('LOCALAPPDATA',str(tmp_path));monkeypatch.delenv('PROGRAMFILES',raising=False);monkeypatch.delenv('PROGRAMFILES(X86)',raising=False)
+    monkeypatch.setitem(sys.modules,'winreg',None)
+    calls=[]
+    monkeypatch.setattr(launcher.subprocess,'Popen',lambda args,**kwargs:calls.append((args,kwargs)))
+    monkeypatch.setattr(launcher.webbrowser,'open',lambda *_:(_ for _ in ()).throw(AssertionError('Chrome was found; no fallback needed')))
+    url='http://127.0.0.1:8769/app.html'
+    assert launcher.open_dashboard(url,windows=True)
+    assert calls[0][0]==[str(chrome),url] and 'shell' not in calls[0][1]
+
+
+def test_failed_chrome_open_falls_back_to_default_browser_without_hiding_failure(tmp_path,monkeypatch):
+    chrome=tmp_path/'Google'/'Chrome'/'Application'/'chrome.exe';chrome.parent.mkdir(parents=True);chrome.touch()
+    monkeypatch.setenv('LOCALAPPDATA',str(tmp_path));monkeypatch.delenv('PROGRAMFILES',raising=False);monkeypatch.delenv('PROGRAMFILES(X86)',raising=False)
+    monkeypatch.setitem(sys.modules,'winreg',None)
+    monkeypatch.setattr(launcher.subprocess,'Popen',lambda *a,**k:(_ for _ in ()).throw(OSError('Chrome blocked')))
+    fallback=[];monkeypatch.setattr(launcher.webbrowser,'open',lambda url:fallback.append(url) or False)
+    assert not launcher.open_dashboard('http://127.0.0.1:8769/app.html',windows=True)
+    assert len(fallback)==1

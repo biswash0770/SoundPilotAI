@@ -6,7 +6,7 @@ v0.9.2 fixes the Windows virtual-environment redirector/PID mismatch while retai
 
 Your safe demo retains **port 8769** and **%LOCALAPPDATA%\SoundPilot-v09-test**. No persistent database or older installation is replaced. ZIP update checks explain development status and manual review/install; no unreviewed automatic update is enabled. Git/VS Code development and the main-only updater remain available.
 
-Read [the complete Windows installation, test and recovery guide](docs/V092_WINDOWS_INSTALL.md). Native Windows tests and a Windows Python 3.12 CI job are included; check this milestone's PR for actual run results. Linux tests do not establish Windows GUI, double-click, shortcut or Chrome acceptance. All existing features and the autonomous digital engineer roadmap remain; physical mixer writes stay disabled.
+Read [the complete Windows installation, test and recovery guide](docs/V092_WINDOWS_INSTALL.md). The initial native Windows Python 3.12 CI run passed 42 tests; an expanded full-suite/real-installer run is tracked in this milestone's PR. Linux tests do not establish Windows GUI, double-click, shortcut or Chrome acceptance. All existing features and the autonomous digital engineer roadmap remain; physical mixer writes stay disabled.
 
 ---
 

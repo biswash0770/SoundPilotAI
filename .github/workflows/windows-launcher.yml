@@ -23,6 +23,9 @@ jobs:
         run: |
           python -m venv .venv
           .\.venv\Scripts\python.exe -m pip install -r requirements-hearing.txt
-      - name: Windows backend, redirector, cleanup and installation tests
+      - name: Full Windows Python suite including real installer
         shell: pwsh
-        run: .\.venv\Scripts\python.exe -m pytest tests/test_windows_acceptance.py tests/test_windows_stability.py tests/test_launcher_repair.py -q
+        run: .\.venv\Scripts\python.exe -m pytest -q
+      - name: JavaScript regressions on Windows
+        shell: pwsh
+        run: node --test

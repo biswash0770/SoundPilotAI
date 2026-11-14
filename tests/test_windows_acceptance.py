@@ -75,3 +75,22 @@ def test_windows_log_handle_really_blocks_deletion_until_process_exits(tmp_path)
         with pytest.raises(PermissionError):log.unlink()
     finally:child.terminate();child.wait(timeout=5)
     log.unlink();assert not log.exists()
+
+
+def test_windows_permanent_install_selfcheck_and_shortcuts_in_isolated_user_folders(tmp_path):
+    """Exercise actual installer subprocesses; never use the real Desktop or church DB."""
+    import sys
+    root=Path(__file__).resolve().parents[1]
+    local=tmp_path/'Isolated Local AppData';desktop=tmp_path/'Isolated Desktop';desktop.mkdir()
+    saved=local/'SoundPilot-v09-test'/'workspace.sqlite3';saved.parent.mkdir(parents=True);saved.write_bytes(b'untouched pre-existing test-data sentinel')
+    target=local/'Programs'/'SoundPilotAI'/'0.9.2'
+    env=dict(os.environ,LOCALAPPDATA=str(local),SOUNDPILOT_SHORTCUT_TEST_DESKTOP=str(desktop))
+    for _ in range(2):
+        r=subprocess.run([sys.executable,str(root/'install_windows.py'),'--target',str(target)],cwd=root,env=env,capture_output=True,text=True,timeout=180)
+        log=local/'SoundPilot'/'logs'/'install-0.9.2.log'
+        assert r.returncode==0,r.stdout+'\n'+r.stderr+'\n'+(log.read_text(errors='replace')[-4000:] if log.exists() else 'No installation log')
+        assert 'Engine self-check passed' in r.stdout
+        assert (target/'.venv'/'Scripts'/'pythonw.exe').exists()
+        assert (desktop/'SoundPilot AI 0.9.2 - Safe Demo.lnk').exists()
+        assert '"temporary_cleanup_verified": true' in log.read_text(errors='replace')
+        assert saved.read_bytes()==b'untouched pre-existing test-data sentinel'

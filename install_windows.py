@@ -55,8 +55,12 @@ def prepare_installation(source,target):
     return target
 
 
-def install(target=None):
+def require_windows():
     if os.name!='nt':raise RuntimeError('This installer is for Windows. Existing Python/VS Code development commands remain available.')
+
+
+def install(target=None):
+    require_windows()
     if sys.version_info<(3,10) or sys.implementation.name!='cpython':raise RuntimeError('Install CPython 3.12 with Tcl/Tk and the Python launcher, then try again.')
     base=os.environ.get('LOCALAPPDATA')
     if not base:raise RuntimeError('Windows Local AppData could not be located. No installation was changed.')

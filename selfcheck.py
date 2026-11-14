@@ -24,6 +24,16 @@ def cleanup_temporary(directory,timeout=5):
             time.sleep(.1)
 
 
+def release_log(path,timeout=5):
+    """Verify rename after child exit, allowing transient AV/indexer sharing delays."""
+    renamed=path.with_suffix('.released.log');deadline=time.monotonic()+timeout
+    while True:
+        try:path.rename(renamed);return renamed
+        except PermissionError:
+            if time.monotonic()>=deadline:raise
+            time.sleep(.1)
+
+
 def run_selfcheck():
     directory=Path(tempfile.mkdtemp(prefix='soundpilot-selfcheck-'))
     with socket.socket() as s:s.bind(('127.0.0.1',0));port=s.getsockname()[1]
@@ -38,7 +48,7 @@ def run_selfcheck():
         store=WorkspaceStore(directory);store.close()
         # Opening/renaming also exercises Windows inherited log handle release.
         if app.log_path:
-            renamed=app.log_path.with_suffix('.released.log');app.log_path.rename(renamed);app.log_path=renamed
+            app.log_path=release_log(app.log_path)
         result=dict(version=VERSION,passed=True,backend_lifecycle_platform_tested=platform.system(),reuse_verified=True,pid_verified=True,sqlite_reopened=True,log_released=True,prefix_verified=True,physical_writes_enabled=False,native_gui_tested=False,browser_tested=False)
     except Exception as exc:error=exc
     finally:

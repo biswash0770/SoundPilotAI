@@ -60,9 +60,10 @@ def backend_interpreter(*, windows=None, executable=None, base_executable=None, 
     return str(executable),env
 
 
-def open_dashboard(url):
+def open_dashboard(url,*,windows=None):
     """Prefer installed Chrome on Windows, fall back to the user's default browser."""
-    if os.name=='nt':
+    windows=os.name=='nt' if windows is None else windows
+    if windows:
         candidates=[]
         try:
             import winreg
