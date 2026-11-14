@@ -1,3 +1,15 @@
+# SoundPilot AI v0.9.2 — Permanent Windows installation and stability
+
+v0.9.2 fixes the Windows virtual-environment redirector/PID mismatch while retaining exact backend PID, build, database, audio-mode and Python-environment checks. Self-check shutdown now waits for the real child, verifies log release and SQLite reopening, and cleans only its own temporary directory. Failed checks retain the original error and diagnostics.
+
+**Install without VS Code:** stop older SoundPilot controllers/backends, extract this branch ZIP and double-click `Install-SoundPilot.cmd`. It installs into `%LOCALAPPDATA%\Programs\SoundPilotAI\0.9.2`, creates a fresh environment and runs the engine check before creating desktop shortcuts. Open **SoundPilot AI 0.9.2 - Safe Demo**. Installed startup is offline; initial dependencies need internet. Chrome is preferred when installed, with default-browser fallback. Python 3.12 is recommended.
+
+Your safe demo retains **port 8769** and **%LOCALAPPDATA%\SoundPilot-v09-test**. No persistent database or older installation is replaced. ZIP update checks explain development status and manual review/install; no unreviewed automatic update is enabled. Git/VS Code development and the main-only updater remain available.
+
+Read [the complete Windows installation, test and recovery guide](docs/V092_WINDOWS_INSTALL.md). Native Windows tests and a Windows Python 3.12 CI job are included; check this milestone's PR for actual run results. Linux tests do not establish Windows GUI, double-click, shortcut or Chrome acceptance. All existing features and the autonomous digital engineer roadmap remain; physical mixer writes stay disabled.
+
+---
+
 # SoundPilot AI v0.9.1 — Windows launcher and Smart Setup
 
 v0.9.1 adds a native desktop controller, verified backend reuse, clearer startup diagnostics, authenticated safe shutdown, a temporary demo self-check, and optional versioned Windows desktop shortcuts. Smart Setup adds volunteer progress/channel guidance, typed PA details and immutable named church plans with backup-before-load. The original autonomous digital engineering roadmap and all physical-write prohibitions remain intact.

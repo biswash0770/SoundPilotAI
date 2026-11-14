@@ -37,8 +37,41 @@ def test_windows_shortcut_creation_handles_spaces_without_touching_real_desktop(
     desktop=tmp_path/'Test Desktop';desktop.mkdir()
     result=subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-Command',SCRIPT],env=dict(os.environ,SOUNDPILOT_SHORTCUT_ROOT=str(root),SOUNDPILOT_SHORTCUT_TEST_DESKTOP=str(desktop)),capture_output=True,text=True,timeout=15)
     assert result.returncode==0,result.stderr
-    assert (desktop/'SoundPilot AI 0.9.1 - Safe Demo.lnk').exists()
-    read=r"$s=New-Object -ComObject WScript.Shell; $l=$s.CreateShortcut((Join-Path $env:SOUNDPILOT_SHORTCUT_TEST_DESKTOP 'SoundPilot AI 0.9.1 - Safe Demo.lnk')); @{target=$l.TargetPath; args=$l.Arguments; cwd=$l.WorkingDirectory}|ConvertTo-Json"
+    assert (desktop/'SoundPilot AI 0.9.2 - Safe Demo.lnk').exists()
+    read=r"$s=New-Object -ComObject WScript.Shell; $l=$s.CreateShortcut((Join-Path $env:SOUNDPILOT_SHORTCUT_TEST_DESKTOP 'SoundPilot AI 0.9.2 - Safe Demo.lnk')); @{target=$l.TargetPath; args=$l.Arguments; cwd=$l.WorkingDirectory}|ConvertTo-Json"
     r=subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-Command',read],env=dict(os.environ,SOUNDPILOT_SHORTCUT_TEST_DESKTOP=str(desktop)),capture_output=True,text=True,timeout=15)
     import json
     obj=json.loads(r.stdout);assert Path(obj['target'])==python and '--port 8769' in obj['args'] and 'desktop.py"' in obj['args']
+
+
+def test_windows_real_venv_redirector_backend_pid_and_log_cleanup(tmp_path):
+    """Use a real fresh Windows venv redirector, not a mocked OS name."""
+    import json
+    import sys
+    import sysconfig
+    import venv
+    root=Path(__file__).resolve().parents[1]
+    environment=tmp_path/'Windows venv with spaces'
+    venv.EnvBuilder(with_pip=False,system_site_packages=True).create(environment)
+    # Reuse this test runner's already installed dependencies without network/persistent edits.
+    site=environment/'Lib'/'site-packages';site.mkdir(parents=True,exist_ok=True)
+    (site/'soundpilot-test-dependencies.pth').write_text(sysconfig.get_path('purelib'),encoding='utf-8')
+    r=subprocess.run([str(environment/'Scripts'/'python.exe'),str(root/'selfcheck.py')],cwd=root,capture_output=True,text=True,timeout=70)
+    assert r.returncode==0,r.stdout+'\n'+r.stderr
+    report=json.loads(r.stdout)
+    assert report['pid_verified'] and report['prefix_verified'] and report['log_released'] and report['temporary_cleanup_verified']
+
+
+def test_windows_log_handle_really_blocks_deletion_until_process_exits(tmp_path):
+    """Exercise the WinError-32 class of failure rather than relying on POSIX unlink."""
+    import sys
+    log=tmp_path/'backend.log';ready=tmp_path/'ready'
+    code='import time,pathlib; f=open('+repr(str(log))+',"ab"); pathlib.Path('+repr(str(ready))+').touch(); time.sleep(30)'
+    child=subprocess.Popen([sys.executable,'-c',code])
+    try:
+        deadline=time.monotonic()+10
+        while not ready.exists() and time.monotonic()<deadline:time.sleep(.05)
+        assert ready.exists()
+        with pytest.raises(PermissionError):log.unlink()
+    finally:child.terminate();child.wait(timeout=5)
+    log.unlink();assert not log.exists()

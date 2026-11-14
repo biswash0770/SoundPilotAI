@@ -1,0 +1,28 @@
+name: Windows launcher acceptance
+on:
+  pull_request:
+    paths:
+      - '**.py'
+      - '**.cmd'
+      - '**.json'
+      - '.github/workflows/windows-launcher.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install isolated dependencies
+        shell: pwsh
+        run: |
+          python -m venv .venv
+          .\.venv\Scripts\python.exe -m pip install -r requirements-hearing.txt
+      - name: Windows backend, redirector, cleanup and installation tests
+        shell: pwsh
+        run: .\.venv\Scripts\python.exe -m pytest tests/test_windows_acceptance.py tests/test_windows_stability.py tests/test_launcher_repair.py -q

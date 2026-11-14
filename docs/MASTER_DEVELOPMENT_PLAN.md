@@ -65,3 +65,8 @@ Current PRs are reviewable development work. No milestone authorizes automatic m
 This milestone adds bounded verified local startup/reuse, serialized launches, authenticated graceful shutdown, a native desktop controller, optional versioned shortcuts and isolated installer self-checks. Named church plans preserve previous setup before a confirmed load and invalidate historical gain/qualification evidence. Volunteer next-action/channel status and typed PA fields make the existing seven-stage flow clearer without inventing physical settings.
 
 These improvements support the complete autonomous digital sound engineer goal above. They do not replace it with a suggestion-only product or authorize physical mixer writes. Native Windows acceptance, calibrated acoustic validation, manufacturer-backed PA profiles and signed installer/update distribution remain gates; see [v0.9.1 evidence and limitations](V091_LAUNCHER_FIX.md).
+
+
+## v0.9.2 Windows stability and distribution
+
+Windows launch now uses CPython's direct-interpreter/venv-environment strategy to preserve strict PID and Python-prefix identity. Self-check validates child exit, log release, SQLite reopening and temporary cleanup while retaining original failures. A versioned per-user installation separates application files from saved church data; ZIP update guidance requires manual review and never invents release approval. Existing Smart Setup, PA, seven-stage soundcheck, Hearing, virtual mixing, Sound DNA and full autonomous digital engineering goals are unchanged. Native Windows CI/laptop acceptance remain explicit gates; see [v0.9.2 installation and evidence](V092_WINDOWS_INSTALL.md).

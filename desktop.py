@@ -6,22 +6,22 @@ import queue
 import sys
 import threading
 import webbrowser
-from launcher import LocalApplication,VERSION,arguments
+from launcher import LocalApplication,VERSION,arguments,open_dashboard
 
 
 def run():
     import tkinter as tk
     from tkinter import ttk,messagebox
     a=arguments();messages=queue.Queue();busy=False
-    root=tk.Tk();root.title('SoundPilot AI '+VERSION);root.geometry('660x420');root.minsize(550,380)
+    root=tk.Tk();root.title('SoundPilot AI '+VERSION);root.geometry('720x510');root.minsize(600,450)
     app=LocalApplication(a.port,a.state_dir,'live' if a.live else 'demo_replay',a.device,a.channels,a.rate,notify=lambda s,m:messages.put(('status',s,m)))
     frame=ttk.Frame(root,padding=24);frame.pack(fill='both',expand=True)
     ttk.Label(frame,text='SoundPilot AI',font=('Segoe UI',23,'bold')).pack(anchor='w')
     ttk.Label(frame,text=VERSION+' · '+('Live input selected' if a.live else 'Synthetic demo')+' · Physical mixer writes OFF').pack(anchor='w',pady=(0,18))
     status=tk.StringVar(value='Stopped');message=tk.StringVar(value='Starting the local engine…')
     ttk.Label(frame,textvariable=status,font=('Segoe UI',15,'bold')).pack(anchor='w')
-    ttk.Label(frame,textvariable=message,wraplength=580,justify='left').pack(anchor='w',pady=10)
-    ttk.Label(frame,text=app.url).pack(anchor='w');ttk.Label(frame,text='Saved setup stays on this computer. Internet and VS Code are not required to run.',wraplength=580).pack(anchor='w',pady=12)
+    ttk.Label(frame,textvariable=message,wraplength=630,justify='left').pack(anchor='w',pady=10)
+    ttk.Label(frame,text=app.url).pack(anchor='w');ttk.Label(frame,text='Saved setup stays on this computer. Internet and VS Code are not required to run.',wraplength=630).pack(anchor='w',pady=12)
     controls=ttk.Frame(frame);controls.pack(anchor='w',pady=8)
     def background(work,close_after=False):
         nonlocal busy
@@ -36,13 +36,15 @@ def run():
         if busy:return
         if messagebox.askyesno('Stop local SoundPilot?', 'Stop audio capture and virtual automation?\n\nSaved setup/reports remain. Unfinished audio captures may be interrupted. This does not change or stop your physical mixer.',parent=root):background(lambda:app.stop(confirmed=True),close_after)
     start_button=ttk.Button(controls,text='Start SoundPilot',command=lambda:background(lambda:app.start()));start_button.grid(row=0,column=0,padx=(0,8))
-    open_button=ttk.Button(controls,text='Open dashboard',command=lambda:webbrowser.open(app.url) if app.health and app.status in ('running','error') else None);open_button.grid(row=0,column=1,padx=8)
+    open_button=ttk.Button(controls,text='Open dashboard',command=lambda:open_dashboard(app.url) if app.health and app.status in ('running','error') else None);open_button.grid(row=0,column=1,padx=8)
     stop_button=ttk.Button(controls,text='Safe shutdown',command=stop);stop_button.grid(row=0,column=2,padx=8)
     extra=ttk.Frame(frame);extra.pack(anchor='w',pady=10)
     def check():
         from update_check import check_updates
-        result=check_updates();messages.put(('status',app.status,result['message']))
+        result=check_updates();messages.put(('update',result['status'],result['message']))
     ttk.Button(extra,text='Check for updates',command=lambda:background(check)).grid(row=0,column=0,padx=(0,8))
+    ttk.Button(extra,text='Update instructions',command=lambda:open_dashboard('https://github.com/biswash0770/SoundPilotAI/blob/soundpilot-v0.9.2-windows-stability/docs/V092_WINDOWS_INSTALL.md')).grid(row=1,column=0,pady=8,sticky='w')
+    ttk.Button(extra,text='GitHub versions',command=lambda:open_dashboard('https://github.com/biswash0770/SoundPilotAI/releases')).grid(row=1,column=1,pady=8,sticky='w')
     def logs():
         app.directory.mkdir(parents=True,exist_ok=True)
         if os.name=='nt':os.startfile(str(app.directory))
@@ -62,7 +64,9 @@ def run():
         try:
             while True:
                 kind,s,m=messages.get_nowait()
-                if kind=='status':status.set(str(s).replace('_',' ').title());message.set(m)
+                if kind=='update':
+                    messagebox.showinfo('SoundPilot update check',m,parent=root)
+                elif kind=='status':status.set(str(s).replace('_',' ').title());message.set(m)
                 else:
                     busy=False
                     if s and app.status=='stopped':root.destroy();return

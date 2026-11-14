@@ -162,7 +162,7 @@ def test_http_mixing_guard_global_stop_and_manual_conflict():
         assert post('/api/mixing',dict(action='cycle'))['last_result']['status']=='accepted_virtual'
         post('/api/simulation',dict(action='stop'));assert get('/api/mixing')['status']=='stopped'
         with pytest.raises(HTTPError):post('/api/mixing',dict(action='cycle'))
-        assert get('/api/state')['version']=='0.9.1'
+        assert get('/api/state')['version']=='0.9.2'
         with urlopen(Request(base+'/api/mixing',method='OPTIONS',headers={'Origin':headers['Origin'],'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type,x-soundpilot-token'})) as r:assert r.status==204
     finally:server.shutdown();server.server_close();thread.join(timeout=2)
 
