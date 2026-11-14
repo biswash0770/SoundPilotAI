@@ -56,6 +56,11 @@ def test_windows_real_venv_redirector_backend_pid_and_log_cleanup(tmp_path):
     # Reuse this test runner's already installed dependencies without network/persistent edits.
     site=environment/'Lib'/'site-packages';site.mkdir(parents=True,exist_ok=True)
     (site/'soundpilot-test-dependencies.pth').write_text(sysconfig.get_path('purelib'),encoding='utf-8')
+    # Reproduce the old exact-PID assumption against a real CPython venv redirector.
+    legacy=subprocess.Popen([str(environment/'Scripts'/'python.exe'),'-c','import os; print(os.getpid())'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+    stdout,stderr=legacy.communicate(timeout=15)
+    assert legacy.returncode==0,stderr
+    assert int(stdout.strip())!=legacy.pid, 'Expected the fresh Windows CPython venv redirector to have a separate interpreter PID'
     r=subprocess.run([str(environment/'Scripts'/'python.exe'),str(root/'selfcheck.py')],cwd=root,capture_output=True,text=True,timeout=70)
     assert r.returncode==0,r.stdout+'\n'+r.stderr
     report=json.loads(r.stdout)
@@ -66,12 +71,14 @@ def test_windows_log_handle_really_blocks_deletion_until_process_exits(tmp_path)
     """Exercise the WinError-32 class of failure rather than relying on POSIX unlink."""
     import sys
     log=tmp_path/'backend.log';ready=tmp_path/'ready'
-    code='import time,pathlib; f=open('+repr(str(log))+',"ab"); pathlib.Path('+repr(str(ready))+').touch(); time.sleep(30)'
-    child=subprocess.Popen([sys.executable,'-c',code])
+    code='import os,time,pathlib; f=open('+repr(str(log))+',"ab"); pathlib.Path('+repr(str(ready))+').write_text(str(os.getpid())); time.sleep(30)'
+    from launcher import backend_interpreter
+    executable,env=backend_interpreter()
+    child=subprocess.Popen([executable,'-c',code],env=env,stdin=subprocess.DEVNULL)
     try:
         deadline=time.monotonic()+10
         while not ready.exists() and time.monotonic()<deadline:time.sleep(.05)
-        assert ready.exists()
+        assert ready.exists() and int(ready.read_text())==child.pid
         with pytest.raises(PermissionError):log.unlink()
     finally:child.terminate();child.wait(timeout=5)
     log.unlink();assert not log.exists()

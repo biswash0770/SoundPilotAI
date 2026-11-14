@@ -1,0 +1,4 @@
+# These legacy assets have explicit byte-preservation guarantees/tests.
+# Prevent Windows core.autocrlf from changing their checked-out content.
+original-tools.html -text
+.vscode/tasks.json -text

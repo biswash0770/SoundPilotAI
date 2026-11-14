@@ -1,4 +1,5 @@
 [
+  ".gitattributes",
   ".github/workflows/windows-launcher.yml",
   ".vscode/tasks.json",
   "Install-SoundPilot.cmd",
