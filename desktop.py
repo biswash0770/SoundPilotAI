@@ -14,6 +14,11 @@ def run():
     from tkinter import ttk,messagebox
     a=arguments();messages=queue.Queue();busy=False
     root=tk.Tk();root.title('SoundPilot AI '+VERSION);root.geometry('720x510');root.minsize(600,450)
+    root.configure(bg='#0c1015')
+    style=ttk.Style(root);style.theme_use('clam')
+    style.configure('.',background='#141a22',foreground='#edf2f7',font=('Segoe UI',10))
+    style.configure('TButton',background='#1b232d',foreground='#edf2f7',padding=9,bordercolor='#303c4a')
+    style.map('TButton',background=[('pressed','#233c36'),('active','#283544')],foreground=[('disabled','#7d8ea3'),('active','#92e5c5')])
     app=LocalApplication(a.port,a.state_dir,'live' if a.live else 'demo_replay',a.device,a.channels,a.rate,notify=lambda s,m:messages.put(('status',s,m)))
     frame=ttk.Frame(root,padding=24);frame.pack(fill='both',expand=True)
     ttk.Label(frame,text='SoundPilot AI',font=('Segoe UI',23,'bold')).pack(anchor='w')

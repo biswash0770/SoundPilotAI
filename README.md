@@ -1,3 +1,7 @@
+# SoundPilot AI v0.9.3 console development
+
+[Console redesign and installation instructions](docs/CONSOLE_REDESIGN.md). Development preview; hardware writes disabled.
+
 # SoundPilot AI v0.9.2 — Permanent Windows installation and stability
 
 v0.9.2 fixes the Windows virtual-environment redirector/PID mismatch while retaining exact backend PID, build, database, audio-mode and Python-environment checks. Self-check shutdown now waits for the real child, verifies log release and SQLite reopening, and cleans only its own temporary directory. Failed checks retain the original error and diagnostics.

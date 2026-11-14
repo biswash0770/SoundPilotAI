@@ -17,7 +17,7 @@ import uuid
 import webbrowser
 
 ROOT=Path(__file__).resolve().parent
-VERSION='0.9.2'
+VERSION='0.9.3'
 MAX_RESPONSE=10000
 
 
@@ -28,6 +28,7 @@ def code_id(root=ROOT):
     for pattern in ('*.py','*.js','*.html','*.css'):paths.update(root.glob(pattern))
     for folder in ('hearing','control','mixing','hybrid','integrations','equipment'):paths.update((root/folder).glob('*.py'))
     paths.update(root/p for p in ('equipment/catalog.json','equipment/setup-templates.json','requirements-hearing.txt'))
+    paths.update(p for p in (root/'assets').rglob('*') if p.is_file())
     h=hashlib.sha256()
     for path in sorted(paths):h.update(path.relative_to(root).as_posix().encode());h.update(path.read_bytes())
     return h.hexdigest()

@@ -151,7 +151,7 @@ def test_measurement_rejects_unqualified_reference_silence_clip_and_uncorrelated
 
 def test_launcher_reuses_only_matching_service_and_never_kills_old_build(tmp_path):
     assert existing_action(None,tmp_path,'demo_replay',build='build')=='start'
-    h=dict(service='soundpilot-local',version='0.9.2',code_id='build',workspace_id=workspace_id(tmp_path),mode='demo_replay',hardware_writes_enabled=False)
+    h=dict(service='soundpilot-local',version='0.9.3',code_id='build',workspace_id=workspace_id(tmp_path),mode='demo_replay',hardware_writes_enabled=False)
     assert existing_action(h,tmp_path,'demo_replay',build='build')=='reuse'
     for changes in ({'version':'0.8.0'},{'code_id':'old'},{'workspace_id':'elsewhere'},{'mode':'live'},{'service':'unknown'}):
         with pytest.raises(RuntimeError):existing_action({**h,**changes},tmp_path,'demo_replay',build='build')

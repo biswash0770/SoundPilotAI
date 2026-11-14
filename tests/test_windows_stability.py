@@ -141,6 +141,7 @@ def test_zip_update_guidance_handles_no_git_without_any_network_or_install(tmp_p
     (tmp_path/'distribution.json').write_text(json.dumps(dict(schema='soundpilot.distribution.v1',version=VERSION,repository='biswash0770/SoundPilotAI',channel='development',approved_release=False)))
     monkeypatch.setattr(update_check.subprocess,'run',lambda *a,**k:(_ for _ in ()).throw(FileNotFoundError('no git')))
     result=update_check.check_updates(tmp_path)
+    assert '/soundpilot-console-redesign/' in result['guide_url'] and result['source_url'].endswith('/soundpilot-console-redesign')
     assert result['status']=='development_zip' and result['approved_release']is False and result['installed']is False
     assert 'offline' in result['message'].lower() and 'separate versioned folder' in result['message'] and result['guide_url'].startswith('https://github.com/biswash0770/SoundPilotAI/')
 

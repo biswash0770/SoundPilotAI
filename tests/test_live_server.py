@@ -41,6 +41,13 @@ def test_two_origin_live_server_flow_with_preflight_and_guarded_virtual_changes(
         with urlopen(ui+'/index.html') as r: assert b'url=app.html' in r.read()
         with urlopen(ui+'/app.html') as r:
             page = r.read();assert b'connection.js' in page and b'Mixer Control' in page
+        for asset,mime in [('console.css','text/css'),('console-view.js','text/javascript'),('assets/fonts/Inter-400.ttf','font/ttf'),('assets/design/status-readonly.svg','image/svg+xml')]:
+            with urlopen(api+'/'+asset) as response:
+                assert response.headers['Content-Type'].startswith(mime)
+                assert response.read()==(ROOT/asset).read_bytes()
+        with pytest.raises(HTTPError) as rejected_asset:
+            urlopen(api+'/assets/fonts/../../launcher.py')
+        assert rejected_asset.value.code==404
         with urlopen(Request(api+'/api/state',headers={'Origin':ui,'Sec-Fetch-Site':'cross-site'})) as r:
             assert r.headers['Access-Control-Allow-Origin']==ui
             assert r.headers['Vary']=='Origin'

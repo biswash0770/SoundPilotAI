@@ -37,8 +37,8 @@ def test_windows_shortcut_creation_handles_spaces_without_touching_real_desktop(
     desktop=tmp_path/'Test Desktop';desktop.mkdir()
     result=subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-Command',SCRIPT],env=dict(os.environ,SOUNDPILOT_SHORTCUT_ROOT=str(root),SOUNDPILOT_SHORTCUT_TEST_DESKTOP=str(desktop)),capture_output=True,text=True,timeout=15)
     assert result.returncode==0,result.stderr
-    assert (desktop/'SoundPilot AI 0.9.2 - Safe Demo.lnk').exists()
-    read=r"$s=New-Object -ComObject WScript.Shell; $l=$s.CreateShortcut((Join-Path $env:SOUNDPILOT_SHORTCUT_TEST_DESKTOP 'SoundPilot AI 0.9.2 - Safe Demo.lnk')); @{target=$l.TargetPath; args=$l.Arguments; cwd=$l.WorkingDirectory}|ConvertTo-Json"
+    assert (desktop/'SoundPilot AI 0.9.3 - Safe Demo.lnk').exists()
+    read=r"$s=New-Object -ComObject WScript.Shell; $l=$s.CreateShortcut((Join-Path $env:SOUNDPILOT_SHORTCUT_TEST_DESKTOP 'SoundPilot AI 0.9.3 - Safe Demo.lnk')); @{target=$l.TargetPath; args=$l.Arguments; cwd=$l.WorkingDirectory}|ConvertTo-Json"
     r=subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-Command',read],env=dict(os.environ,SOUNDPILOT_SHORTCUT_TEST_DESKTOP=str(desktop)),capture_output=True,text=True,timeout=15)
     import json
     obj=json.loads(r.stdout);assert Path(obj['target'])==python and '--port 8769' in obj['args'] and 'desktop.py"' in obj['args']
@@ -96,14 +96,14 @@ def test_windows_permanent_install_selfcheck_and_shortcuts_in_isolated_user_fold
     root=Path(__file__).resolve().parents[1]
     local=tmp_path/'Isolated Local AppData';desktop=tmp_path/'Isolated Desktop';desktop.mkdir()
     saved=local/'SoundPilot-v09-test'/'workspace.sqlite3';saved.parent.mkdir(parents=True);saved.write_bytes(b'untouched pre-existing test-data sentinel')
-    target=local/'Programs'/'SoundPilotAI'/'0.9.2'
+    target=local/'Programs'/'SoundPilotAI'/'0.9.3'
     env=dict(os.environ,LOCALAPPDATA=str(local),SOUNDPILOT_SHORTCUT_TEST_DESKTOP=str(desktop))
     for _ in range(2):
         r=subprocess.run([sys.executable,str(root/'install_windows.py'),'--target',str(target)],cwd=root,env=env,capture_output=True,text=True,timeout=180)
-        log=local/'SoundPilot'/'logs'/'install-0.9.2.log'
+        log=local/'SoundPilot'/'logs'/'install-0.9.3.log'
         assert r.returncode==0,r.stdout+'\n'+r.stderr+'\n'+(log.read_text(errors='replace')[-4000:] if log.exists() else 'No installation log')
         assert 'Engine self-check passed' in r.stdout
         assert (target/'.venv'/'Scripts'/'pythonw.exe').exists()
-        assert (desktop/'SoundPilot AI 0.9.2 - Safe Demo.lnk').exists()
+        assert (desktop/'SoundPilot AI 0.9.3 - Safe Demo.lnk').exists()
         assert '"temporary_cleanup_verified": true' in log.read_text(errors='replace')
         assert saved.read_bytes()==b'untouched pre-existing test-data sentinel'

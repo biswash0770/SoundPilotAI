@@ -4,9 +4,10 @@
   const $=id=>document.getElementById(id);if(!$('mixAnalyze'))return;
   const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n;};
   const request=(p,o)=>globalThis.SoundPilotConnection?globalThis.SoundPilotConnection.request(p,o):fetch(p,o);
-  let state=null,epoch=0,run=0,timer=null;
+  let state=null,epoch=0,run=0,timer=null,cycleActive=false;
+  function publish(){if(typeof CustomEvent!=='undefined')window.dispatchEvent(new CustomEvent('soundpilot:mixing',{detail:{state,active:cycleActive}}));}
   const say=t=>{$('mixNotice').textContent=t;};
-  function halt(){run++;clearTimeout(timer);timer=null;}
+  function halt(){run++;clearTimeout(timer);timer=null;cycleActive=false;publish();}
   async function api(body){
     const e=epoch;let options={cache:'no-store',signal:AbortSignal.timeout(5000)};
     if(body){
@@ -35,14 +36,14 @@
     const r=state.last_result;
     $('mixComparison').textContent=!r?'No validated virtual trial yet.':r.status==='accepted_virtual'?`Modeled result accepted · Input ${r.channel} · ${r.parameter||'parameter'} ${r.virtual_change?.from_value??'—'} → ${r.virtual_change?.to_value??'—'} dB · ${r.objective}: ${r.before[r.objective].toFixed(3)} → ${r.after[r.objective].toFixed(3)}. Peak ${r.before.peak_dbfs.toFixed(2)} → ${r.after.peak_dbfs.toFixed(2)} dBFS; RMS ${r.before.rms_dbfs.toFixed(2)} → ${r.after.rms_dbfs.toFixed(2)} dBFS. ${r.interpretation}`:`Trial rejected: ${r.reason}. Rollback ${r.rollback}. Automation stopped.`;
     const current=$('mixSnapshots').value;$('mixSnapshots').replaceChildren(...state.snapshots.map(id=>{const n=node('option',id);n.value=id;return n;}));if(state.snapshots.includes(current))$('mixSnapshots').value=current;
-    lines('mixAudit',state.audit.slice().reverse().map(a=>`${a.event}: ${JSON.stringify(a.details)}`));
+    lines('mixAudit',state.audit.slice().reverse().map(a=>`${a.event}: ${JSON.stringify(a.details)}`));publish();
   }
   $('mixRefresh').onclick=()=>safe(()=>api());
   $('mixAnalyze').onclick=()=>safe(async()=>{halt();$('mixMapConsent').checked=false;await api({action:'preview',source:$('mixSource').value});say('Review the evidence and input-to-virtual mapping. Synthetic labels describe fixture assignments, not recognized instruments.');});
   $('mixSource').onchange=()=>safe(async()=>{halt();$('mixMapConsent').checked=false;$('mixAutoConsent').checked=false;if(state)await api({action:'stop'});say('Source changed. Analyze again and verify the new mapping before arming.');});
   $('mixVerify').onclick=()=>safe(async()=>{if(!$('mixMapConsent').checked||!state?.preview)throw Error('Analyze and confirm the current input-to-virtual map first');await api({action:'verify_mapping',preview_id:state.preview.id,authorized:true});say('Virtual mapping reviewed. Physical routing is still unverified.');});
   $('mixArm').onclick=()=>safe(async()=>{if(!$('mixAutoConsent').checked)throw Error('Explicit virtual automation authorization required');await api({action:'arm',authorized:true});say('Virtual automation armed. Each cycle chooses at most one bounded, independently checked experiment.');});
-  async function cycle(){if(!state||state.status!=='armed_virtual'||state.source!==$('mixSource').value)throw Error('Analyze the selected source and arm virtual automation first');const r=await api({action:'cycle'});say(r.last_result?.status==='accepted_virtual'?'Virtual experiment completed; read the modeled comparison.':'Virtual trial stopped; review safety and rollback details.');return r;}
+  async function cycle(){if(!state||state.status!=='armed_virtual'||state.source!==$('mixSource').value)throw Error('Analyze the selected source and arm virtual automation first');cycleActive=true;publish();let r;try{r=await api({action:'cycle'});}finally{cycleActive=false;publish();}say(r.last_result?.status==='accepted_virtual'?'Virtual experiment completed; read the modeled comparison.':'Virtual trial stopped; review safety and rollback details.');return r;}
   $('mixCycle').onclick=()=>safe(async()=>{halt();await cycle();});
   $('mixRun').onclick=()=>safe(async()=>{halt();const id=run;let remaining=3;const step=async()=>{if(id!==run)return;try{const r=await cycle();if(r.last_result?.status!=='accepted_virtual'){halt();return;}if(--remaining>0)timer=setTimeout(step,2500);else say('Bounded run finished. Review results before another run.');}catch(e){halt();say(e.message);$('mixStatus').textContent='REVIEW REQUIRED';}};await step();});
   $('mixStop').onclick=()=>safe(async()=>{halt();await api({action:'stop'});$('mixAutoConsent').checked=false;say('Virtual automation stopped. Python capture and physical equipment are separate.');});

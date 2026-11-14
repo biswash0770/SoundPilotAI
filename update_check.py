@@ -4,9 +4,9 @@ import subprocess
 from pathlib import Path
 from launcher import VERSION
 ROOT=Path(__file__).resolve().parent
-GUIDE='https://github.com/biswash0770/SoundPilotAI/blob/soundpilot-v0.9.2-windows-stability/docs/V092_WINDOWS_INSTALL.md'
+GUIDE='https://github.com/biswash0770/SoundPilotAI/blob/soundpilot-console-redesign/docs/CONSOLE_REDESIGN.md'
 RELEASES='https://github.com/biswash0770/SoundPilotAI/releases'
-SOURCE='https://github.com/biswash0770/SoundPilotAI/tree/soundpilot-v0.9.2-windows-stability'
+SOURCE='https://github.com/biswash0770/SoundPilotAI/tree/soundpilot-console-redesign'
 
 
 def zip_guidance(root,reason):

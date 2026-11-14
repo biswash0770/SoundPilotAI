@@ -24,7 +24,7 @@
       if (!response.ok) throw new Error(`Measurement service returned HTTP ${response.status}`);
       const state = await response.json();
       if (!active || epoch !== generation) return;
-      if (!['0.6.0','0.7.0','0.8.0','0.9.0','0.9.1','0.9.2'].includes(state.version) || state.mixer_control !== 'disabled') throw new Error('Unsupported measurement service');
+      if (!['0.6.0','0.7.0','0.8.0','0.9.0','0.9.1','0.9.2','0.9.3'].includes(state.version) || state.mixer_control !== 'disabled') throw new Error('Unsupported measurement service');
       window.dispatchEvent(new CustomEvent('soundpilot:status',{detail:state}));
       const m = state.measurement;
       const replay = state.source === 'demo_replay';

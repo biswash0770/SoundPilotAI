@@ -26,7 +26,7 @@
         const response=await fetch(origin+'/api/state',{signal:AbortSignal.timeout(1500),cache:'no-store'});
         if(!response.ok)return;
         const s=await response.json();
-        if(revision===0&&['0.6.0','0.7.0','0.8.0','0.9.0','0.9.1','0.9.2'].includes(s.version)&&s.mixer_control==='disabled')base=origin;
+        if(revision===0&&['0.6.0','0.7.0','0.8.0','0.9.0','0.9.1','0.9.2','0.9.3'].includes(s.version)&&s.mixer_control==='disabled')base=origin;
       }catch{}
     })();
     return {ready,get base(){return base;},get revision(){return revision;},

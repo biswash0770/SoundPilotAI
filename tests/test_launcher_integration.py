@@ -22,7 +22,7 @@ def test_launcher_starts_once_reuses_backend_and_leaves_data_on_clean_stop(tmp_p
             if health and health.get('service')=='soundpilot-local':break
             assert process.poll()is None
             time.sleep(.05)
-        assert health and health['version']=='0.9.2' and health['workspace_id']==workspace_id(tmp_path)
+        assert health and health['version']=='0.9.3' and health['workspace_id']==workspace_id(tmp_path)
         pid=health['pid'];second=subprocess.run(cmd,cwd=ROOT,capture_output=True,timeout=8)
         assert second.returncode==0,second.stderr
         assert b'existing SoundPilot backend' in second.stdout
