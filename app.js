@@ -61,7 +61,7 @@
       box.append(node('p',`Channel ${c.channel}`),node('strong',c.label),node('p',c.verified?'Synthetic mapping':'Mapping unverified'));
       const controls=node('div','');controls.className='console-strip-locked';controls.textContent='GAIN — LOCKED · PAN / M / S FUTURE';box.append(controls);
       const rail=node('div','');rail.className='console-fader';rail.setAttribute('aria-label',`Virtual fader ${c.fader_db.toFixed(1)} dB; use Preview change to adjust`);
-      const thumb=node('span','');thumb.className='console-fader-thumb';thumb.style.top=(10+(-Math.max(-60,Math.min(0,c.fader_db))/60)*170)+'px';rail.append(thumb);box.append(rail,node('b',`${c.fader_db.toFixed(1)} dB`));
+      const thumb=node('span','');thumb.className='console-fader-thumb';thumb.style.top=(4+(-Math.max(-60,Math.min(0,c.fader_db))/60)*92)+'%';rail.append(thumb);box.append(rail,node('b',`${c.fader_db.toFixed(1)} dB`));
       const select=node('button','Select channel');select.disabled=!c.verified;select.onclick=()=>{$('simChannel').value=String(c.channel);$('simChannel').oninput();$('simChannel').focus?.();};box.append(select);return box;
     }));
     $('simSnapshot').replaceChildren(...simulation.snapshots.map(id=>option(id,id)));
