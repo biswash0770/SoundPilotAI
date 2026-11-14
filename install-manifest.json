@@ -93,7 +93,7 @@
   "requirements-hearing.txt",
   "sample-measurements.jsonl",
   "sample-simulation-audit.json",
-  "scripts/test-console-browser.cjs",
+  "scripts/console-browser.cjs",
   "scripts/update-local.ps1",
   "selfcheck.py",
   "setup-view.js",

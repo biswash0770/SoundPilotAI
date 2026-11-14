@@ -42,7 +42,7 @@ jobs:
         run: |
           $env:SOUNDPILOT_PLAYWRIGHT = "$env:RUNNER_TEMP/soundpilot-browser/node_modules/playwright"
           $env:SOUNDPILOT_TEST_PYTHON = "$pwd/.venv/Scripts/python.exe"
-          node scripts/test-console-browser.cjs
+          node scripts/console-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
