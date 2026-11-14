@@ -65,6 +65,12 @@ def test_windows_real_venv_redirector_backend_pid_and_log_cleanup(tmp_path):
     assert r.returncode==0,r.stdout+'\n'+r.stderr
     report=json.loads(r.stdout)
     assert report['pid_verified'] and report['prefix_verified'] and report['log_released'] and report['temporary_cleanup_verified']
+    # The desktop runs under pythonw: verify that exact executable-resolution path too.
+    report_path=tmp_path/'pythonw-selfcheck.json';wrapper=tmp_path/'desktop-like selfcheck.py'
+    wrapper.write_text("import sys,json\nfrom pathlib import Path\nsys.path.insert(0,"+repr(str(root))+")\nfrom selfcheck import run_selfcheck\ntry:\n r=run_selfcheck()\nexcept Exception as exc:\n Path("+repr(str(report_path))+").write_text(json.dumps({'error':str(exc)}))\n raise\nelse:\n Path("+repr(str(report_path))+").write_text(json.dumps(r))\n",encoding='utf-8')
+    windowed=subprocess.run([str(environment/'Scripts'/'pythonw.exe'),str(wrapper)],cwd=root,capture_output=True,text=True,timeout=70)
+    details=json.loads(report_path.read_text()) if report_path.exists() else {'error':'pythonw produced no result file'}
+    assert windowed.returncode==0 and details.get('pid_verified') and details.get('temporary_cleanup_verified'),details
 
 
 def test_windows_log_handle_really_blocks_deletion_until_process_exits(tmp_path):
