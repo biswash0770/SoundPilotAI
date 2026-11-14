@@ -5,6 +5,11 @@ on:
       - '**.py'
       - '**.cmd'
       - '**.json'
+      - '**.js'
+      - '**.cjs'
+      - '**.html'
+      - '**.css'
+      - 'assets/**'
       - '.github/workflows/windows-launcher.yml'
   workflow_dispatch:
 permissions:
@@ -29,3 +34,17 @@ jobs:
       - name: JavaScript regressions on Windows
         shell: pwsh
         run: node --test
+      - name: Install browser test dependency outside application
+        shell: pwsh
+        run: npm install --prefix "$env:RUNNER_TEMP/soundpilot-browser" --no-save --package-lock=false playwright@1.62.1
+      - name: Native Chrome console acceptance
+        shell: pwsh
+        run: |
+          $env:SOUNDPILOT_PLAYWRIGHT = "$env:RUNNER_TEMP/soundpilot-browser/node_modules/playwright"
+          $env:SOUNDPILOT_TEST_PYTHON = "$pwd/.venv/Scripts/python.exe"
+          node scripts/test-console-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: console-ui-windows
+          path: artifacts/console-ui
