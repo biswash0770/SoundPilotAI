@@ -11,7 +11,7 @@ $shell = New-Object -ComObject WScript.Shell
 $python = Join-Path $root '.venv\Scripts\pythonw.exe'
 if (-not (Test-Path -LiteralPath $python)) { throw 'Install the local Python environment first.' }
 foreach ($test in @($false, $true)) {
-    $name = if ($test) { 'SoundPilot AI 0.9.1 - Safe Demo.lnk' } else { 'SoundPilot AI 0.9.1.lnk' }
+    $name = if ($test) { 'SoundPilot AI 0.9.2 - Safe Demo.lnk' } else { 'SoundPilot AI 0.9.2.lnk' }
     $path = Join-Path $desktop $name
     if (Test-Path -LiteralPath $path) { Write-Output ('Kept existing shortcut: ' + $name); continue }
     $link = $shell.CreateShortcut($path)

@@ -175,7 +175,7 @@ def test_missing_health_route_identifies_legacy_status_but_never_reuses_it(tmp_p
 
 
 def test_browser_open_failure_keeps_successfully_started_engine_running(tmp_path,monkeypatch):
-    app=LocalApplication(free_port(),tmp_path);monkeypatch.setattr(launcher.webbrowser,'open',lambda *_:False)
+    app=LocalApplication(free_port(),tmp_path);monkeypatch.setattr(launcher,'open_dashboard',lambda *_:False)
     try:app.start(True);assert app.status=='running' and app.process.poll()is None
     finally:
         if app.health:app.stop(True)

@@ -45,7 +45,7 @@ def test_actual_demo_service_starts_with_original_command_and_serves_v08(tmp_pat
                 if not state['stale']:break
             except OSError:pass
             time.sleep(.05)
-        assert state and state['version']=='0.9.1' and not state['stale']
+        assert state and state['version']=='0.9.2' and not state['stale']
         assert state['measurement']['audio_features']['schema']=='soundpilot.features.v1'
         for resource in ['/app.html','/mixing-view.js','/connection.js']:
             with urlopen(base+resource) as r:assert r.status==200 and len(r.read())>100

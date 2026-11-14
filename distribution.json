@@ -1,0 +1,8 @@
+{
+  "schema": "soundpilot.distribution.v1",
+  "version": "0.9.2",
+  "channel": "development",
+  "repository": "biswash0770/SoundPilotAI",
+  "branch": "soundpilot-v0.9.2-windows-stability",
+  "approved_release": false
+}

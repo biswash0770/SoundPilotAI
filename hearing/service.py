@@ -12,6 +12,7 @@ import json
 import os
 import secrets
 import sqlite3
+import sys
 import uuid
 from pathlib import Path
 import threading
@@ -97,7 +98,7 @@ class MeasurementState:
         channels = [m.as_dict() for m in analyze(frames, rate, labels)]
         with self.analysis_lock:
             intelligence = self.intelligence.process(frames, rate, labels, now=self.clock(), meters=channels)
-            payload = dict(version='0.9.1', capture_mode=self.mode,
+            payload = dict(version='0.9.2', capture_mode=self.mode,
                        capture_identity=self.capture_identity,
                        timestamp_utc=datetime.now(timezone.utc).isoformat(),
                        sample_rate_hz=rate, frame_count=len(frames),
@@ -214,7 +215,7 @@ class MeasurementState:
         with self.lock:
             age = None if self.received_at is None else max(0, self.clock()-self.received_at)
             stale = age is None or age > 2 or self.status != 'running'
-            return dict(version='0.9.1', source=self.mode, status=self.status,
+            return dict(version='0.9.2', source=self.mode, status=self.status,
                         sequence=self.sequence, stale=stale,
                         age_ms=None if age is None else round(age*1000),
                         event=self.event, dropped_blocks=self.dropped_blocks,
@@ -304,9 +305,9 @@ def make_server(state, *, port=8765, root=ROOT, ui_origins=()):
             if path=='/api/lifecycle':
                 self.reply(200,json.dumps(dict(schema='soundpilot.lifecycle.v1',instance_id=state.instance_id,csrf_token=token,stopping=getattr(self.server,'stopping',False),hardware_writes_enabled=False)).encode(),'application/json');return
             if path=='/api/health':
-                health=dict(service='soundpilot-local',version='0.9.1',code_id=runtime_code_id,
+                health=dict(service='soundpilot-local',version='0.9.2',code_id=runtime_code_id,
                     workspace_id=workspace_id(getattr(state.store,'directory',None) or default_directory()),mode=state.mode,
-                    instance_id=state.instance_id,pid=os.getpid(),capture_config=getattr(state,'launch_config',{}),capture_status=state.snapshot()['status'],hardware_writes_enabled=False,safe_to_update=False,lifecycle='stopping' if getattr(self.server,'stopping',False) else 'running')
+                    instance_id=state.instance_id,pid=os.getpid(),python_prefix=sys.prefix,python_executable=sys.executable,capture_config=getattr(state,'launch_config',{}),capture_status=state.snapshot()['status'],hardware_writes_enabled=False,safe_to_update=False,lifecycle='stopping' if getattr(self.server,'stopping',False) else 'running')
                 self.reply(200,json.dumps(health).encode(),'application/json');return
             if path in ('/api/setup','/api/setup/patch-guide','/api/setup/church-config'):
                 try:
@@ -447,7 +448,7 @@ def run_worker(state, stop, producer):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description='SoundPilot v0.9.1 local Hearing Intelligence; no mixer writes')
+    parser = argparse.ArgumentParser(description='SoundPilot v0.9.2 local Hearing Intelligence; no mixer writes')
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument('--demo', action='store_true', help='Loop synthetic demo WAV; no audio hardware')
     source.add_argument('--live', action='store_true', help='Capture the explicitly selected audio input')
@@ -500,7 +501,7 @@ def main(argv=None):
                            rate=args.rate, blocksize=args.blocksize, profile=profile))
     worker = threading.Thread(target=run_worker, args=(state, stop, producer), daemon=True)
     worker.start()
-    print(f'SoundPilot v0.9.1: http://127.0.0.1:{args.port} · {state.mode} · physical mixer control disabled', flush=True)
+    print(f'SoundPilot v0.9.2: http://127.0.0.1:{args.port} · {state.mode} · physical mixer control disabled', flush=True)
     try:
         server.serve_forever(poll_interval=.2)
     except KeyboardInterrupt:

@@ -29,3 +29,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\update-local.p
 ## v0.9.1 desktop workflow
 
 The process guard includes `desktop.py` as well as backend/CLI launchers. Stop the desktop controller and backend before updating. The desktop **Check updates** control is read-only and never invokes this updater, changes branches, installs packages or restarts SoundPilot. Offline/no-Git status is explained. Your main-only automatic task and explicit development-branch review remain in place.
+
+
+## v0.9.2 installed ZIP copies
+
+The permanent AppData installation is a versioned source copy without Git history. Its update check displays manual review instructions and never pretends to install or authenticate a release. The original Git checkout retains this main-only VS Code task unchanged. Stop all SoundPilot controllers/backends before updating either copy; use the same external state directory deliberately, never copy/replace a live database.
