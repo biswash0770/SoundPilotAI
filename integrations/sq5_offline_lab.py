@@ -40,7 +40,7 @@ def validate_patch(rows):
         label = row["source"]
         if not isinstance(label, str) or not label.strip() or len(label) > 80:
             raise ValueError("Source must be a nonempty label (up to 80 characters)")
-        if row["profile"] not in allowed:
+        if not isinstance(row["profile"], str) or row["profile"] not in allowed:
             raise ValueError("Unrecognized diagnostic source profile")
         seen.add(channel)
         result.append(dict(usb_input=channel, source=label.strip(), profile=row["profile"]))
@@ -56,12 +56,26 @@ def synthetic_pcm(samples=24000):
     return np.column_stack(channels).astype(np.float32)
 
 
-def rehearsal_report(patch=None, *, samples=24000):
+SCENARIOS = ('baseline', 'clipping', 'hum', 'low_signal', 'silence')
+
+
+def rehearsal_report(patch=None, *, samples=24000, scenario='baseline'):
+    if not isinstance(scenario, str) or scenario not in SCENARIOS:
+        raise ValueError('Unknown offline scenario')
     expected = [dict(usb_input=x["usb_input"], source=x["source"], profile=x["profile"]) for x in FIXTURE]
     selected = validate_patch(expected if patch is None else patch)
     if len(selected) != len(FIXTURE) or [r["usb_input"] for r in selected] != [1, 2, 3, 4]:
         raise ValueError("This four-input fixture requires USB input indices 1, 2, 3, 4 in order")
     pcm = synthetic_pcm(samples)
+    if scenario == 'clipping':
+        pcm[:, 0] = np.clip(pcm[:, 0] * 20, -1, 1)
+    elif scenario == 'hum':
+        t = np.arange(samples) / RATE
+        pcm[:, 0] = .2 * np.sin(2 * np.pi * 60 * t)
+    elif scenario == 'low_signal':
+        pcm[:, 0] *= .0001
+    elif scenario == 'silence':
+        pcm[:] = 0
     labels = [row["source"] for row in selected]
     meters = [meter.as_dict() for meter in analyze(pcm, RATE, labels)]
     profiles = {"schema": "soundpilot.hearing.profiles.v1",
@@ -70,6 +84,7 @@ def rehearsal_report(patch=None, *, samples=24000):
     return {
         "schema": "soundpilot.sq5.offline-rehearsal.v1",
         "input_kind": "simulated",
+        "scenario": scenario,
         "connected_to_mixer": False,
         "audio_measured_from_hardware": False,
         "sample_rate": RATE,
@@ -92,6 +107,7 @@ def rehearsal_report(patch=None, *, samples=24000):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Safe offline SQ-5 four-channel rehearsal")
     parser.add_argument("--patch", type=Path, help="Optional JSON file containing four ordered patch rows")
+    parser.add_argument('--scenario', choices=SCENARIOS, default='baseline')
     args = parser.parse_args(argv)
     try:
         patch = None
@@ -99,7 +115,7 @@ def main(argv=None):
             if args.patch.stat().st_size > 16384:
                 raise ValueError("Patch JSON exceeds 16 KB")
             patch = json.loads(args.patch.read_text(encoding="utf-8"))
-        report = rehearsal_report(patch)
+        report = rehearsal_report(patch, scenario=args.scenario)
     except (OSError, ValueError, TypeError) as exc:
         parser.error(str(exc))
     print(json.dumps(report, indent=2))

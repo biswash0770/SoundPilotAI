@@ -266,6 +266,8 @@ def make_server(state, *, port=8765, root=ROOT, ui_origins=()):
     static['/assets/fonts/Inter-700.ttf'] = ('assets/fonts/Inter-700.ttf', 'font/ttf')
     static['/assets/fonts/Inter-600.ttf'] = ('assets/fonts/Inter-600.ttf', 'font/ttf')
 
+    static['/offline-lab.js']=('offline-lab.js','text/javascript; charset=utf-8')
+
     class Handler(BaseHTTPRequestHandler):
         def setup(self):
             super().setup()
@@ -370,7 +372,7 @@ def make_server(state, *, port=8765, root=ROOT, ui_origins=()):
 
         def do_POST(self):
             path=urlsplit(self.path).path
-            if path not in ('/api/simulation','/api/hearing/config','/api/soundcheck','/api/mixing','/api/setup','/api/lifecycle'):
+            if path not in ('/api/simulation','/api/hearing/config','/api/soundcheck','/api/mixing','/api/setup','/api/lifecycle','/api/offline-lab'):
                 self.reply(405, b'No capture or hardware control endpoint'); return
             if not self.local_request(require_origin=True): return
             if getattr(self.server,'stopping',False) and path!='/api/lifecycle':
@@ -398,6 +400,11 @@ def make_server(state, *, port=8765, root=ROOT, ui_origins=()):
                     mixing.stop('Operator shutdown');state.gain_capture.interrupt('Operator shutdown');state.finish('stopping','Operator requested local engine shutdown')
                     self.server.stopping=True
                     result=dict(stopping=True,instance_id=state.instance_id,hardware_writes_enabled=False)
+                elif path=='/api/offline-lab':
+                    from integrations.sq5_offline_lab import rehearsal_report
+                    if not isinstance(body,dict) or set(body)-{'scenario','patch'} or 'scenario' not in body:
+                        raise ValueError('Offline lab requires scenario and optional patch only')
+                    result=rehearsal_report(body.get('patch'),scenario=body['scenario'])
                 elif path=='/api/mixing':result=mixing.command(body)
                 elif path=='/api/setup':result=setup.command(body)
                 elif path=='/api/hearing/config':
@@ -414,7 +421,7 @@ def make_server(state, *, port=8765, root=ROOT, ui_origins=()):
             self.reply(405, b'Unsupported method')
 
         def do_OPTIONS(self):
-            if urlsplit(self.path).path not in ('/api/simulation','/api/hearing/config','/api/soundcheck','/api/mixing','/api/setup','/api/lifecycle'):
+            if urlsplit(self.path).path not in ('/api/simulation','/api/hearing/config','/api/soundcheck','/api/mixing','/api/setup','/api/lifecycle','/api/offline-lab'):
                 self.reply(405, b'Unsupported preflight'); return
             if not self.local_request(require_origin=True): return
             headers = {h.strip().lower() for h in self.headers.get('Access-Control-Request-Headers', '').split(',') if h.strip()}

@@ -39,3 +39,13 @@ It only changes offline labels/profiles. It cannot write a mixer patch.
 7. Retain physical mixer writes disabled until a separate supervised safety and authorization milestone.
 
 The real sound system must remain independently operable even if SoundPilot stops. Do not merge or deploy this branch without review.
+
+## Integrated offline phase
+
+Open **Offline SQ-5 lab** in the existing dashboard. Choose baseline, clipping, 60 Hz hum, very quiet input or all-silent conditions. Assign four hypothetical input labels and source profiles, run the rehearsal, review per-channel dBFS and diagnostic evidence, and export JSON. This uses the existing local token/origin protections. It does not change live capture, virtual mixer state, browser preferences or SQLite records. Changed inputs invalidate exported evidence. No audio outputs or device discovery are opened.
+
+CLI supports `--scenario clipping` (or baseline/hum/low_signal/silence). The foundation remains deterministic rules, not validated instrument recognition or subjective mix evaluation. Reports are synthetic and never authorize physical control. Existing virtual mixing remains available through its separate independent safety workflow; this lab does not bypass it.
+
+Windows CI executes all Python/JavaScript regressions and real Chrome acceptance against an isolated backend, including scenario selection, evidence rendering, report download and invalidation. No laptop intervention is needed for intermediate tests. Native installer acceptance is automated, but actual SQ-5 driver/channel ordering, firmware, wiring and acoustic listening still require later supervised hardware access.
+
+This is v1.0 development, not a v1.0 release. The inherited runtime version remains 0.9.3: do not overwrite an existing versioned installation to test this branch. Use the extracted development folder and existing Python/Live Server workflow until release packaging/versioning is approved. No production update or merge.
