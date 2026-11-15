@@ -32,7 +32,7 @@
     return {ready,get base(){return base;},get revision(){return revision;},
       setBase(value){base=validate(value);revision++;try{storage?.setItem('soundpilot.backend.v06',JSON.stringify(base));}catch{}notify();return base;},
       async request(path,options={}){
-        if(typeof path!=='string'||path.length>600||!/^\/api\/(?:state|health|lifecycle|setup(?:\/(?:patch-guide|church-config))?|simulation|mixing|hearing\/config|soundcheck)(?:\?[^#]*)?$/.test(path))throw Error('Unsupported local API path');
+        if(typeof path!=='string'||path.length>600||!/^\/api\/(?:state|health|lifecycle|offline-lab|setup(?:\/(?:patch-guide|church-config))?|simulation|mixing|hearing\/config|soundcheck)(?:\?[^#]*)?$/.test(path))throw Error('Unsupported local API path');
         await ready;
         return fetch(base+path,options);
       }};
